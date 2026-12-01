@@ -5,6 +5,7 @@
 :root{--ink:#202939;--line:#aeb8c5;--blue:#2457c5}
 *{box-sizing:border-box}body{margin:0;background:#eef2f6;color:var(--ink);font:14px Arial,sans-serif;padding-top:56px}button,input,textarea,select{font:inherit}button{cursor:pointer}
 .bar{background:#172033;color:white;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;position:fixed;top:0;left:0;right:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.bar .sub{display:none}
 .actions{display:flex;gap:7px;flex-wrap:wrap}.btn{padding:8px 11px;border:1px solid #cbd5e1;border-radius:5px;background:white;color:#172033}.primary{background:var(--blue);border-color:var(--blue);color:white}.pz{background:#0d7a4d;border-color:#0d7a4d;color:white}.danger{color:#b42318;background:#fff5f5}.mini{padding:4px 8px;font-size:11px}
 .layout{display:grid;grid-template-columns:380px minmax(0,1fr);height:calc(100vh - 56px)}
 aside{padding:14px;background:#f8fafc;border-right:1px solid #cbd5e1;overflow-y:auto}
@@ -48,7 +49,6 @@ aside{padding:14px;background:#f8fafc;border-right:1px solid #cbd5e1;overflow-y:
 .machlist .mname{display:block}.machlist .mload{display:block;padding-left:16pt;color:#475467}
 .cell-scheme{padding:4pt 2pt;text-align:center}
 .cell-scheme svg.scheme-svg,.cell-scheme svg.hourgraph{display:block;margin:0 auto;max-width:100%;height:auto}
-.user-scheme-img{max-width:100%;max-height:100mm;display:block;margin:0 auto}
 .break-cell{width:10mm;min-width:10mm;max-width:10mm;text-align:center;vertical-align:middle!important;padding:4pt!important;white-space:normal;overflow-wrap:anywhere;font-size:11pt;background:#fffdf5}
 .break-cell span{display:block;writing-mode:vertical-rl;transform:rotate(180deg);margin:auto;max-height:100%;font-weight:bold}
 .hourgraph{display:block;touch-action:none;overflow:visible;max-width:100%;height:auto}
@@ -72,45 +72,106 @@ aside{padding:14px;background:#f8fafc;border-right:1px solid #cbd5e1;overflow-y:
 .sheet-view{position:relative;width:100%;overflow:auto;background:#334155;border-radius:6px;padding:10px;display:flex;justify-content:center;align-items:flex-start}
 .sheet-frame{position:relative;background:white;box-shadow:0 4px 12px rgba(0,0,0,.35);overflow:hidden;flex:0 0 auto;border:1px solid #1e293b}
 .sheet-inner{position:absolute;top:0;left:0;transform-origin:top left}
+#sheetInner .crop-ui{display:none}
 .fitinfo{font-size:11px;color:#475467;margin-top:8px;line-height:1.5}.fitinfo b{color:#202939}.fitinfo .bad{color:#b42318;font-weight:bold}.fitinfo .ok{color:#067647;font-weight:bold}
+
+/* Схема трассировки пользователя: масштаб и обрезка прямо в просмотре */
+.scheme-crop{position:relative;width:100%;overflow:hidden;background:#fff}
+.scheme-crop img{position:absolute;display:block;max-width:none;max-height:none;user-select:none;-webkit-user-drag:none}
+.scheme-crop.active{outline:2px solid #2457c5;cursor:move;touch-action:none}
+.crop-ui{position:absolute;inset:0;pointer-events:none;font-family:Arial,sans-serif}
+.crop-ui button{pointer-events:auto;border:1px solid #2457c5;background:#fff;color:#2457c5;border-radius:5px;padding:3px 9px;font-size:18px;line-height:1.2;cursor:pointer}
+.cb-edit{position:absolute;top:4px;right:4px}
+.cb-tools{position:absolute;top:4px;left:4px;display:flex;gap:4px}
+.cb-h{position:absolute;left:0;right:0;bottom:0;height:26px;text-align:center;line-height:26px;background:rgba(36,87,197,.88);color:#fff;font-size:15px;cursor:ns-resize;touch-action:none;pointer-events:auto}
+
+/* Карточки (удобный просмотр на телефоне) */
+#cardsView{display:none}
+.card{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin:0 0 14px;font-size:17px;line-height:1.45}
+.card h3{margin:0 0 8px;font-size:21px;line-height:1.25}.card h3 small{font-weight:normal;color:#667085;font-size:16px}
+.card p{margin:6px 0}
+.card .ck{margin:16px 0 5px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#667085;font-weight:bold}
+.card ol,.card ul{margin:0;padding-left:22px}.card .ml{list-style:none;padding:0}.card .ml li{margin-bottom:8px}
+.card .muted{color:#667085;font-size:15px}
+.card svg{max-width:100%;height:auto!important}
+.card .crop-ui button{font-size:16px;padding:8px 12px}
+.brk{background:#fffdf5;border:1px dashed #d0a200;border-radius:10px;padding:12px;margin:0 0 14px;text-align:center;font-weight:bold;font-size:16px}
+
 @media print{
     html,body{padding:0;margin:0;background:white}
-    .bar,aside,.stale,.page-indicator,.sheet-view{display:none!important}
+    .bar,aside,.stale,.page-indicator,.sheet-view,#cardsView{display:none!important}
     .layout{display:block;height:auto}
     .preview{padding:0;margin:0;overflow:visible;background:white;display:block!important;position:static!important;width:auto!important;height:auto!important}
-    .preview-wrap{margin:0;padding:0}
+    .preview-wrap{margin:0;padding:0;position:static!important;visibility:visible!important;left:auto!important}
     .paperScaler{transform:none!important;width:auto!important;height:auto!important;display:block}
     #pagesContainer{display:block}
     .paper{box-shadow:none!important;margin:0!important;display:block}
     .paper.fmt-a3{width:420mm;height:296.9mm;padding:0}
     .paper.fmt-a4{width:297mm;height:209.9mm;padding:0}
-    .paper::after,.mtabs,.viewbar{display:none!important}
+    .paper::after,.mtabs,.viewbar,.crop-ui,.no-print{display:none!important}
+    .scheme-crop.active{outline:0}
     .paper:not(:last-child){page-break-after:always;break-after:page}
     .paper:last-child{page-break-after:auto;break-after:auto}
 }
 .mtabs,.viewbar{display:none}
+
+/* ===== Телефон: вид «лендинга» — крупный текст, секции-аккордеоны, карточки ===== */
 @media(max-width:900px){
- body{padding-top:0;padding-bottom:58px}
- .bar{position:sticky;padding:8px 10px}
- .bar>b{display:none}
- .actions{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px}
- .btn{white-space:nowrap;padding:10px 12px}
+ body{padding:0 0 74px;font-size:16px;background:#f3f6fb}
+ .bar{position:static;display:block;padding:22px 16px 16px;background:linear-gradient(135deg,#172033 0%,#2457c5 100%);box-shadow:none}
+ .bar>b{display:block;font-size:23px;line-height:1.25;margin-bottom:6px}
+ .bar .sub{display:block;font-size:15px;line-height:1.4;opacity:.9;margin-bottom:16px}
+ .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .actions .btn{min-height:50px;font-size:16px;white-space:normal;padding:10px 8px;border-radius:10px}
+ .actions .primary{grid-column:1/-1;font-size:18px}
  .layout{display:block;height:auto}
- aside{border-right:0;overflow:visible}
- /* вкладка «Просмотр» скрыта за экраном, но не display:none — чтобы лист можно было измерять */
- .preview{position:absolute;left:-200vw;top:0;width:100vw;padding:6px;overflow:auto;height:calc(100vh - 118px);height:calc(100dvh - 118px)}
+ aside{border-right:0;overflow:visible;padding:14px 12px;background:transparent}
+ .panel{border-radius:14px;margin-bottom:12px}
+ .panel h2{font-size:18px;padding:17px 46px 17px 16px;position:relative;cursor:pointer;background:#fff;border-bottom:1px solid #e2e8f0}
+ .panel h2::after{content:"▾";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:20px;color:#2457c5;transition:transform .2s}
+ .panel:not(.open) h2::after{transform:translateY(-50%) rotate(-90deg)}
+ .panel:not(.open) h2{border-bottom:0}
+ .panel:not(.open) .inside{display:none}
+ .inside{padding:14px}
+ .hint{font-size:15px}
+ .field{margin-bottom:14px}
+ .field label{font-size:15px;margin-bottom:6px}
+ .field input,.field textarea,.field select{padding:13px;font-size:16px;border-radius:8px}
+ .field textarea{min-height:90px}
+ .btn{min-height:46px;padding:11px 14px;font-size:16px;border-radius:9px}
+ .btn.mini{min-height:42px;padding:10px 14px;font-size:15px}
+ .shift{border-radius:10px}.shifthead{padding:11px 12px;font-size:17px}.shiftbody{padding:12px}
+ .opblock{padding:10px}
+ .ophead{grid-template-columns:1fr 46px;gap:8px}.ophead .num{display:none}
+ .ophead select,.ophead input,.mach-block select,.mach-block input{padding:12px 10px;font-size:16px;border-radius:8px}
+ .ophead button,.mach-row1 button{min-height:46px;font-size:18px;border-radius:8px}
+ .mach-block{margin:8px 0;padding:10px}
+ .mach-row1{grid-template-columns:1fr 84px 46px;gap:8px}
+ .mach-row1 .num,.mach-row2>span:first-child{display:none}
+ .mach-row2{grid-template-columns:1fr 1fr;gap:8px}
+ .mach-block .lbl{grid-column:1/-1;font-size:14px;color:#667085}
+ .addrow{padding-left:0}
+ .fitinfo{font-size:14px}
+ /* вкладка «Результат» скрыта за экраном (не display:none — чтобы лист можно было измерять) */
+ .preview{position:absolute;left:-200vw;top:0;width:100vw;padding:10px 12px;overflow-x:auto;background:transparent}
  body.show-view aside{display:none}
  body.show-view .preview{position:static;width:auto}
- .stale{top:46px}
- input,select,textarea{font-size:16px!important}
- .mtabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:120;background:#172033}
- .mtabs button{flex:1;padding:14px 0;border:0;background:none;color:#cbd5e1;font-size:15px}
- body:not(.show-view) .mtabs .t-edit,body.show-view .mtabs .t-view{color:#fff;font-weight:bold;box-shadow:inset 0 -3px #5b8cff}
- .viewbar{display:flex;gap:6px;position:sticky;top:0;z-index:6;margin-bottom:6px}
- .viewbar button{flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:5px;background:#fff}
+ .stale{position:static;font-size:14px;padding:12px;border-radius:10px}
+ .page-indicator{font-size:14px}
+ body:not(.sheet-mode) .page-indicator{display:none}
+ #cardsView{display:block}
+ body.sheet-mode #cardsView{display:none}
+ body:not(.sheet-mode) .preview-wrap{position:absolute;left:-200vw;top:0;visibility:hidden}
+ .mtabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:120;background:#172033;box-shadow:0 -2px 10px rgba(0,0,0,.25)}
+ .mtabs button{flex:1;padding:17px 0;border:0;background:none;color:#cbd5e1;font-size:17px}
+ body:not(.show-view) .mtabs .t-edit,body.show-view .mtabs .t-view{color:#fff;font-weight:bold;box-shadow:inset 0 -4px #5b8cff}
+ body.show-view .viewbar{display:flex;gap:8px;position:sticky;top:0;z-index:50;padding:10px 12px;background:#eef2f6}
+ .viewbar button{flex:1;padding:12px 6px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;font-size:16px;min-height:46px}
+ .viewbar .vb-mode{flex:2.2;background:#2457c5;color:#fff;border-color:#2457c5}
+ body:not(.sheet-mode) .vb-z{display:none}
 }
 </style></head><body>
-<header class="bar"><b>Конструктор технологических карт · линейные объекты</b><div class="actions"><button class="btn primary" onclick="updateDoc()">▶ Обновить техкарту</button><button class="btn pz" onclick="downloadPZ()">📋 Выгрузить ПЗ</button><button class="btn" onclick="downloadWord()">📄 Скачать Word</button><button class="btn" onclick="downloadDXF()">📐 Скачать DXF</button><button class="btn" onclick="saveJSON()">💾 JSON</button><button class="btn" onclick="document.getElementById('jsonFile').click()">📂 Открыть</button><input type="file" id="jsonFile" accept=".json" hidden onchange="loadJSON(event)"><button class="btn" onclick="printDocument()">🖨 Печать / PDF</button></div></header>
+<header class="bar"><b>Конструктор технологических карт · линейные объекты</b><span class="sub">Заполните данные, проверьте карточки захваток и скачайте готовые документы.</span><div class="actions"><button class="btn primary" onclick="updateDoc()">▶ Обновить техкарту</button><button class="btn pz" onclick="downloadPZ()">📋 Выгрузить ПЗ</button><button class="btn" onclick="downloadWord()">📄 Скачать Word</button><button class="btn" onclick="downloadDXF()">📐 Скачать DXF</button><button class="btn" onclick="saveJSON()">💾 JSON</button><button class="btn" onclick="document.getElementById('jsonFile').click()">📂 Открыть</button><input type="file" id="jsonFile" accept=".json" hidden onchange="loadJSON(event)"><button class="btn" onclick="printDocument()">🖨 Печать / PDF</button></div></header>
 <div class="layout"><aside>
 <section class="panel"><h2>1. Общие сведения</h2><div class="inside">
 <div class="field"><label>Наименование объекта</label><input id="obj" value="Строительство автомобильной дороги"></div>
@@ -129,14 +190,14 @@ aside{padding:14px;background:#f8fafc;border-right:1px solid #cbd5e1;overflow-y:
 <div class="field"><label>Примечание (пусто — блок скрыт)</label><textarea id="note">Состав и последовательность работ уточняются по рабочей документации, ППР и применимым нормативным требованиям.</textarea></div>
 </div></section>
 <section class="panel"><h2>3. Захватки: длина, работы, машины</h2><div class="inside">
-<p class="hint">Начало работ — время (ЧЧ:ММ). Длительность — в часах.</p><div id="editor"></div><button class="btn primary" style="width:100%" onclick="addShift()">+ Добавить захватку</button></div></section>
+<p class="hint">Начало работ — время (ЧЧ:ММ). Длительность — в часах. Масштаб и обрезку своей схемы трассировки меняйте прямо в просмотре кнопкой «✥ Править».</p><div id="editor"></div><button class="btn primary" style="width:100%" onclick="addShift()">+ Добавить захватку</button></div></section>
 <section class="panel"><h2>4. Организационный перерыв</h2><div class="inside"><label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="breakEnabled" onchange="setBreakEnabled(this.checked)"> Добавить перерыв</label><div class="field"><label>Текст столбца</label><input id="breakText" value="Организационный перерыв 2 смены" onchange="setBreakText(this.value)"></div><div class="field"><label>Ввести перерыв после:</label><select id="breakAfter" onchange="setBreakAfter(this.value)"></select></div></div></section>
 <section class="panel"><h2>5. Формат листа и предпросмотр</h2><div class="inside">
 <div class="two">
   <div class="field"><label>Формат листа</label><select id="format"><option value="a3">A3 (альбомная)</option><option value="a4">A4 (альбомная)</option></select></div>
   <div class="field"><label>Масштаб, %</label><input type="number" id="fitScale" min="20" max="100" step="1" value="100"></div>
 </div>
-<label style="display:flex;gap:8px;align-items:center;font-size:13px;margin-bottom:8px"><input type="checkbox" id="fitOne"><span>Автоподбор под один лист</span></label>
+<label style="display:flex;gap:8px;align-items:center;font-size:15px;margin-bottom:10px"><input type="checkbox" id="fitOne"><span>Автоподбор под один лист</span></label>
 <button class="btn primary" style="width:100%" onclick="checkFit()">🔍 Проверить вид</button>
 <div class="fitinfo" id="fitInfo">Нажмите «Проверить вид», чтобы построить предпросмотр.</div>
 <div class="sheet-view" id="sheetView" style="display:none;margin-top:10px">
@@ -145,11 +206,13 @@ aside{padding:14px;background:#f8fafc;border-right:1px solid #cbd5e1;overflow-y:
 </div></section>
 <section class="panel"><h2>6. Проверка модели</h2><div class="inside"><div class="fitinfo" id="checkInfo"></div></div></section>
 </aside>
+<div class="viewbar"><button class="vb-mode" onclick="toggleSheet()">📄 Как на печати</button><button class="vb-z" onclick="zoomView(-1)">−</button><button class="vb-z" onclick="zoomView(0)">По ширине</button><button class="vb-z" onclick="zoomView(1)">+</button></div>
 <main class="preview" id="previewArea">
-<div class="viewbar"><button onclick="zoomView(-1)">−</button><button onclick="zoomView(0)">По ширине</button><button onclick="zoomView(1)">+</button></div><div class="stale" id="stale" hidden>Есть несохранённые изменения. Нажмите «Обновить техкарту».</div>
+<div class="stale" id="stale" hidden>Есть несохранённые изменения. Нажмите «Обновить техкарту».</div>
 <div class="page-indicator" id="pageIndicator"></div>
+<div id="cardsView"></div>
 <div class="preview-wrap"><div class="paperScaler" id="paperScaler"><div id="pagesContainer"></div></div></div>
-</main></div><nav class="mtabs"><button class="t-edit" onclick="setTab('edit')">✏️ Ввод</button><button class="t-view" onclick="setTab('view')">📄 Просмотр</button></nav>
+</main></div><nav class="mtabs"><button class="t-edit" onclick="setTab('edit')">✏️ Данные</button><button class="t-view" onclick="setTab('view')">📄 Результат</button></nav>
 <script>
 const $=id=>document.getElementById(id), roman=["I","II","III","IV","V","VI","VII","VIII","IX","X"];
 const MM=96/25.4;
@@ -165,7 +228,7 @@ let data={
     hours:8,shiftStart:8,format:"a3",direction:"right",fitOne:false,fitScale:100,
     organizationalBreak:{enabled:false,after:1,text:"Организационный перерыв 2 смены"},
     note:"Состав и последовательность работ уточняются по рабочей документации, ППР и применимым нормативным требованиям.",
-    userSchemes:{},
+    userSchemes:{},userSchemeCfg:{},
     shifts:[
         {name:"I",length:100,workersDrivers:1,workersLaborers:1,operations:[{name:"Снятие растительного слоя грунта бульдозером",machines:[{name:"Бульдозер ДЗ-171",load:0.15,start:0,duration:8,labelPos:0.5}]}]},
         {name:"II",length:100,workersDrivers:2,workersLaborers:2,operations:[
@@ -238,7 +301,7 @@ function general(){
     normAll();
 }
 
-/* ===== v2: показатели захватки, проверка загрузки, JSON ===== */
+/* ===== показатели захватки, проверка загрузки, JSON ===== */
 function shiftWorkers(s){
     const nd=+(s.workersDrivers??s.operations.reduce((n,op)=>n+op.machines.length,0));
     const nw=+(s.workersLaborers??s.operations.filter(op=>op.name).length);
@@ -292,7 +355,8 @@ function loadJSON(ev){
             const d=JSON.parse(r.result);
             if(!d||!Array.isArray(d.shifts)||!d.shifts.length)throw new Error("format");
             if(!d.userSchemes)d.userSchemes={};
-            data=d;
+            if(!d.userSchemeCfg)d.userSchemeCfg={};
+            data=d;activeCrop=-1;
             ["obj","kind","org","subtitle","developer","receiver","hours","shiftStart","format","direction","note"].forEach(id=>{if(data[id]!==undefined&&$(id))$(id).value=data[id]});
             $("fitOne").checked=!!data.fitOne;$("fitScale").value=data.fitScale||100;
             editor(); updateDoc();
@@ -324,10 +388,10 @@ function editor(){
                 <div class="mach-block">
                   <div class="mach-row1"><span class="num">${mi+1}</span>
                     <select onchange="setMach(${si},${oi},${mi},'name',this)">${machineOptions(m.name)}</select>
-                    <input type="number" step="0.01" min="0" max="1" value="${(+(m.load||0)).toString()}" onchange="setMach(${si},${oi},${mi},'load',this)" placeholder="0.00">
+                    <input type="number" step="0.01" min="0" max="1" value="${(+(m.load||0)).toString()}" onchange="setMach(${si},${oi},${mi},'load',this)" placeholder="0.00" title="Загрузка 0…1">
                     <button onclick="delMach(${si},${oi},${mi})">×</button></div>
                   <div class="mach-row2"><span></span>
-                    <span class="lbl">начало / длительность</span>
+                    <span class="lbl">начало / длительность, ч</span>
                     <select onchange="setMach(${si},${oi},${mi},'start',this)">${buildTimeOptions(m.start||0)}</select>
                     <input type="number" step="0.25" min="0" max="${data.hours}" value="${(+(m.duration??data.hours)).toString()}" onchange="setMach(${si},${oi},${mi},'duration',this)" placeholder="ч"></div>
                 </div>`).join("")}
@@ -341,9 +405,9 @@ function editor(){
               <div class="field"><label>Обозначение</label><input value="${esc(s.name)}" onchange="setShift(${si},'name',this.value)"></div>
               <div class="field"><label>Длина, м</label><input type="number" min="1" value="${+s.length||100}" onchange="setShift(${si},'length',this.value)"></div>
             </div>
-            <div class="field"><label>Своя схема захватки (PNG/JPG)</label>
+            <div class="field"><label>Своя схема трассировки (PNG/JPG)</label>
               <input type="file" accept="image/*" onchange="uploadShiftImage(event,${si})">
-              ${hasImg?`<div style="display:flex;gap:6px;align-items:center;margin-top:6px"><img src="${data.userSchemes[si]}" style="max-height:60px;border:1px solid #cbd5e1"><button class="btn mini danger" onclick="clearShiftImage(${si})">Удалить</button></div>`:`<div class="hint">Не загружено — будет автоматическая схема.</div>`}
+              ${hasImg?`<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><img src="${data.userSchemes[si]}" style="max-height:60px;border:1px solid #cbd5e1"><button class="btn mini danger" onclick="clearShiftImage(${si})">Удалить</button></div><div class="hint">Масштаб и обрезка — в просмотре, кнопка «✥ Править».</div>`:`<div class="hint">Не загружено — будет автоматическая схема.</div>`}
             </div>
             <div class="subpanel"><div class="subpanel-title">Трудовые ресурсы</div>
               <div class="two"><div class="field"><label>Машинисты, чел.</label><input type="number" min="0" value="${+(s.workersDrivers??s.operations.reduce((n,op)=>n+op.machines.length,0))}" onchange="setShiftWorkers(${si},'workersDrivers',this.value)"></div>
@@ -390,10 +454,121 @@ function delOp(si,oi){data.shifts[si].operations.splice(oi,1);editor();markStale
 function addMach(si,oi){data.shifts[si].operations[oi].machines.push({name:MACHINE_DB[0],load:0,start:0,duration:data.hours,labelPos:0.5});editor();markStale()}
 function delMach(si,oi,mi){data.shifts[si].operations[oi].machines.splice(mi,1);editor();markStale()}
 function addShift(){let i=data.shifts.length;data.shifts.push({name:roman[i]||String(i+1),length:100,operations:[{name:WORK_DB[0],machines:[{name:MACHINE_DB[0],load:0,start:0,duration:data.hours,labelPos:0.5}]}]});editor();markStale()}
-function delShift(i){if(data.shifts.length<2)return alert("Оставьте хотя бы одну захватку.");data.shifts.splice(i,1);delete data.userSchemes[i];editor();markStale()}
+function delShift(i){
+    if(data.shifts.length<2)return alert("Оставьте хотя бы одну захватку.");
+    data.shifts.splice(i,1);
+    /* переиндексация схем: изображения привязаны к номеру захватки */
+    ["userSchemes","userSchemeCfg"].forEach(k=>{
+        const o=data[k]||{},n={};
+        Object.keys(o).forEach(key=>{const j=+key;if(j<i)n[j]=o[key];else if(j>i)n[j-1]=o[key]});
+        data[k]=n;
+    });
+    activeCrop=-1;
+    editor();markStale();
+}
 
-function uploadShiftImage(ev,si){const f=ev.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{if(!data.userSchemes)data.userSchemes={};data.userSchemes[si]=r.result;editor();markStale()};r.readAsDataURL(f);ev.target.value="";}
-function clearShiftImage(si){delete data.userSchemes[si];editor();markStale()}
+function uploadShiftImage(ev,si){
+    const f=ev.target.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{
+        const im=new Image();
+        im.onload=()=>{
+            if(!data.userSchemes)data.userSchemes={};
+            if(!data.userSchemeCfg)data.userSchemeCfg={};
+            data.userSchemes[si]=r.result;
+            const ar=im.naturalHeight/im.naturalWidth;
+            data.userSchemeCfg[si]={z:1,x:0,y:0,r:Math.max(.2,Math.min(.6,ar||.5))};
+            editor();markStale();
+        };
+        im.src=r.result;
+    };
+    r.readAsDataURL(f);ev.target.value="";
+}
+function clearShiftImage(si){delete data.userSchemes[si];if(data.userSchemeCfg)delete data.userSchemeCfg[si];if(activeCrop===si)activeCrop=-1;editor();markStale()}
+
+/* ===== Масштаб и обрезка схемы трассировки прямо в просмотре =====
+   cfg: z — масштаб (1 = по ширине ячейки), x,y — смещение в долях ширины, r — высота окна = r * ширина */
+let activeCrop=-1;
+const cropPtr=new Map();
+let cropBox=null,cropSi=-1,cropTimer=null;
+function cropCfg(si){
+    if(!data.userSchemeCfg)data.userSchemeCfg={};
+    return data.userSchemeCfg[si]||(data.userSchemeCfg[si]={z:1,x:0,y:0,r:.5});
+}
+function cropApply(box,c){
+    const im=box.querySelector("img");if(!im)return;
+    im.style.width=(c.z*100)+"%";im.style.left=(c.x*100)+"%";im.style.top=(c.y/c.r*100)+"%";
+}
+function cropBoxHTML(si){
+    const c=cropCfg(si),act=activeCrop===si;
+    return `<div class="scheme-crop${act?" active":""}" data-si="${si}" style="aspect-ratio:1 / ${c.r}" onpointerdown="cropDown(event,${si})" onwheel="cropWheel(event,${si})">
+      <img src="${data.userSchemes[si]}" draggable="false" alt="" style="width:${c.z*100}%;left:${c.x*100}%;top:${c.y/c.r*100}%">
+      <div class="crop-ui no-print" onpointerdown="event.stopPropagation()">
+        <button class="cb-edit" onclick="toggleCrop(${si})">${act?"✔ Готово":"✥ Править"}</button>
+        ${act?`<span class="cb-tools"><button onclick="cropZoom(${si},0.8)">−</button><button onclick="cropZoom(${si},1.25)">+</button><button onclick="cropReset(${si})">⟲</button></span><div class="cb-h" onpointerdown="cropHeight(event,${si})">⇕ высота окна</div>`:""}
+      </div></div>`;
+}
+function toggleCrop(si){activeCrop=activeCrop===si?-1:si;renderPages()}
+function cropReset(si){const c=cropCfg(si);c.z=1;c.x=0;c.y=0;renderPages()}
+function cropZoomAt(c,f,px,py,rc){
+    const z2=Math.max(.2,Math.min(8,c.z*f)),k=z2/c.z;
+    const fx=(px-rc.left)/rc.width,fy=(py-rc.top)/rc.width;
+    c.x=fx-(fx-c.x)*k;c.y=fy-(fy-c.y)*k;c.z=z2;
+}
+function cropZoom(si,f){const c=cropCfg(si);cropZoomAt(c,f,.5,c.r/2,{left:0,top:0,width:1});renderPages()}
+function cropDown(ev,si){
+    if(activeCrop!==si)return;
+    ev.preventDefault();
+    cropBox=ev.currentTarget;cropSi=si;
+    cropPtr.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+}
+window.addEventListener("pointermove",e=>{
+    if(!cropBox||!cropPtr.has(e.pointerId))return;
+    const p=cropPtr.get(e.pointerId),c=cropCfg(cropSi),rc=cropBox.getBoundingClientRect();
+    if(!rc.width)return;
+    if(cropPtr.size>=2){
+        const other=[...cropPtr.entries()].find(([id])=>id!==e.pointerId)[1];
+        const d0=Math.hypot(p.x-other.x,p.y-other.y),d1=Math.hypot(e.clientX-other.x,e.clientY-other.y);
+        if(d0>0)cropZoomAt(c,d1/d0,(e.clientX+other.x)/2,(e.clientY+other.y)/2,rc);
+    }else{
+        c.x+=(e.clientX-p.x)/rc.width;c.y+=(e.clientY-p.y)/rc.width;
+    }
+    p.x=e.clientX;p.y=e.clientY;
+    cropApply(cropBox,c);markStale();
+});
+function cropEnd(e){
+    if(!cropPtr.delete(e.pointerId))return;
+    if(!cropPtr.size&&cropBox){cropBox=null;renderPages()}
+}
+window.addEventListener("pointerup",cropEnd);
+window.addEventListener("pointercancel",cropEnd);
+function cropWheel(ev,si){
+    if(activeCrop!==si)return;
+    ev.preventDefault();
+    const box=ev.currentTarget,c=cropCfg(si);
+    cropZoomAt(c,ev.deltaY<0?1.1:1/1.1,ev.clientX,ev.clientY,box.getBoundingClientRect());
+    cropApply(box,c);markStale();
+    clearTimeout(cropTimer);cropTimer=setTimeout(renderPages,250);
+}
+function cropHeight(ev,si){
+    ev.preventDefault();ev.stopPropagation();
+    const box=ev.currentTarget.closest(".scheme-crop"),c=cropCfg(si),w=box.getBoundingClientRect().width,y0=ev.clientY,r0=c.r;
+    if(!w)return;
+    const mv=e=>{c.r=Math.max(.15,Math.min(1.6,r0+(e.clientY-y0)/w));box.style.aspectRatio="1 / "+c.r;cropApply(box,c)};
+    const up=()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);markStale();renderPages()};
+    window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);
+}
+/* Для Word: вырезанная схема «запекается» в изображение */
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src})}
+async function bakeScheme(si,W0){
+    W0=W0||1200;
+    const c=cropCfg(si),img=await loadImg(data.userSchemes[si]);
+    const cv=document.createElement("canvas");cv.width=W0;cv.height=Math.round(W0*c.r);
+    const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);
+    const iw=W0*c.z,ih=iw*img.naturalHeight/img.naturalWidth;
+    g.drawImage(img,c.x*W0,c.y*W0,iw,ih);
+    return cv.toDataURL("image/jpeg",.92);
+}
 
 function breakSettings(){if(!data.organizationalBreak)data.organizationalBreak={enabled:false,after:1,text:"организационный перерыв 2 смены"};return data.organizationalBreak}
 function renderBreakControls(){const b=breakSettings();const en=$("breakEnabled"),txt=$("breakText"),sel=$("breakAfter");if(!en)return;en.checked=!!b.enabled;txt.value=b.text||"";sel.innerHTML=data.shifts.map((sh,i)=>`<option value="${i+1}" ${(+b.after===i+1?"selected":"")}>После захватки ${esc(sh.name)}</option>`).join("");if(!data.shifts.some((sh,i)=>i+1===+b.after))b.after=1;sel.value=String(b.after)}
@@ -427,7 +602,7 @@ function detectMachine(name){const s=(name||"").toLowerCase();
 }
 function cellSchemeHTML(sh){
     const si=data.shifts.indexOf(sh);
-    if(data.userSchemes&&data.userSchemes[si]) return `<td class="cell-scheme"><img class="user-scheme-img" src="${data.userSchemes[si]}"></td>`;
+    if(data.userSchemes&&data.userSchemes[si]) return `<td class="cell-scheme">${cropBoxHTML(si)}</td>`;
     const seen=new Set(), icons=[];
     sh.operations.forEach(op=>op.machines.forEach(m=>{const kind=detectMachine(m.name);const key=kind+'_'+m.name;if(seen.has(key))return;seen.add(key);icons.push({kind,name:m.name})}));
     if(!icons.length) return `<td class="cell-scheme" style="color:#94a3b8;font-style:italic;padding:6pt">Схема не сформирована</td>`;
@@ -593,6 +768,32 @@ function buildHourTableHTML(){
 /* Содержимое листа помещается в .clip — область печати (внутри полей) */
 function wrapClip(p){const c=document.createElement("div");c.className="clip";while(p.firstChild)c.appendChild(p.firstChild);p.appendChild(c)}
 
+/* Карточки для телефона: тот же состав данных крупным шрифтом */
+function tdInner(td){return td.replace(/^<td[^>]*>/,"").replace(/<\/td>$/,"")}
+function renderCards(){
+    const el=$("cardsView");if(!el)return;
+    const b=breakSettings(),noteTxt=(data.note||"").trim();
+    let h=`<section class="card"><h3>ТЕХНОЛОГИЧЕСКАЯ КАРТА</h3><p class="muted">${esc(data.subtitle||"")}</p>
+      <p><b>Объект:</b> ${esc(data.obj)}<br><b>Вид работ:</b> ${esc(data.kind)}<br><b>Организация:</b> ${esc(data.org)}<br><b>Разработчик:</b> ${esc(data.developer||"—")}<br><b>Принимающий:</b> ${esc(data.receiver||"—")}</p>
+      <p><b>Направление потока:</b> ${data.direction==="left"?"справа налево ←":"слева направо →"}</p></section>`;
+    data.shifts.forEach((s,i)=>{
+        const w=shiftWorkers(s),st=shiftStats(s);
+        const machines=[];s.operations.forEach(op=>op.machines.forEach(m=>machines.push(m)));
+        h+=`<section class="card"><h3>Захватка ${esc(s.name)} <small>· ${+s.length||0} м</small></h3>
+          <div class="ck">Процессы</div><ol>${s.operations.length?s.operations.map(op=>`<li>${esc(op.name)}</li>`).join(""):"<li>Работы не добавлены</li>"}</ol>
+          <div class="ck">Машины и загрузка</div>
+          ${machines.length?`<ul class="ml">${machines.map(m=>`<li><b>${esc(m.name)}</b><br>загрузка ${(+m.load||0).toFixed(2)} · ${hoursToTime(m.start||0)}–${hoursToTime(m.end??0)}</li>`).join("")}</ul>`:"<p>Не указаны</p>"}
+          <p class="muted">MH ${st.mh.toFixed(2)} ч · EMH ${st.emh.toFixed(2)} ч · U ${st.u.toFixed(2)}</p>
+          <div class="ck">Трудовые ресурсы</div><p>Машинисты: ${w.nd} · Рабочие: ${w.nw} · <b>Итого: ${w.nd+w.nw} чел.</b></p>
+          <div class="ck">Схема организации потока</div>${tdInner(cellSchemeHTML(s))}
+          <div class="ck">Почасовой график работ</div>${tdInner(hourGraphSVG(s))}
+        </section>`;
+        if(b.enabled&&i+1===(+b.after||1)&&i<data.shifts.length-1)h+=`<div class="brk">${esc(b.text)}</div>`;
+    });
+    if(noteTxt)h+=`<section class="card"><h3>Примечание</h3><p>${esc(noteTxt)}</p></section>`;
+    el.innerHTML=h;
+}
+
 function renderPages(){
     const container=$("pagesContainer");
     container.innerHTML="";
@@ -674,6 +875,7 @@ function renderPages(){
     applyScaleToPages(data.fitScale);
     requestAnimationFrame(fitPaperToPanel);
     renderCheck();
+    renderCards();
 }
 function applyScaleToPages(scalePct){
     const s=Math.max(0.2,Math.min(1,(+scalePct||100)/100));
@@ -709,15 +911,20 @@ function computeAutoScale(){
     return Math.min(1, availH/natH);
 }
 let viewZoom=1;
-function zoomView(d){viewZoom=d===0?1:Math.max(.5,Math.min(6,viewZoom*(d>0?1.25:0.8)));fitPaperToPanel()}
+function zoomView(d){viewZoom=d===0?1:Math.max(.5,Math.min(8,viewZoom*(d>0?1.4:0.7)));fitPaperToPanel()}
 function setTab(t){document.body.classList.toggle("show-view",t==="view");if(t==="view"){updateDoc();requestAnimationFrame(fitPaperToPanel)}window.scrollTo(0,0)}
+function toggleSheet(){
+    const on=document.body.classList.toggle("sheet-mode");
+    const b=document.querySelector(".vb-mode");if(b)b.textContent=on?"📱 Карточки":"📄 Как на печати";
+    viewZoom=1;requestAnimationFrame(fitPaperToPanel);window.scrollTo(0,0);
+}
 function fitPaperToPanel(){
     const area=$("previewArea"), scaler=$("paperScaler");
     if(!area||!scaler||area.offsetParent===null)return;
     scaler.style.transform="";scaler.style.width="";scaler.style.height="";
     const paperW=scaler.offsetWidth;
     if(!paperW)return;
-    const available=area.clientWidth-(innerWidth<=900?12:28);
+    const available=area.clientWidth-(innerWidth<=900?24:28);
     if(available<=0)return;
     const scale=Math.min(1,available/paperW)*viewZoom;
     scaler.style.transformOrigin="top left";
@@ -778,6 +985,7 @@ function updateDoc(){
 }
 function printDocument(){
     try{general();
+        activeCrop=-1;
         if(data.fitOne){
             const auto=computeAutoScale();
             data.fitScale=Math.max(20,Math.round(auto*100));
@@ -789,14 +997,26 @@ function printDocument(){
     }catch(err){console.error(err);alert('Не удалось подготовить документ к печати.')}
 }
 
-function downloadWord(){
-    general();updateDoc();
+async function downloadWord(){
+    try{
+    general();activeCrop=-1;updateDoc();
     const size=PAGE[data.format],mg=MARGINS[data.format];
     const s=Math.max(0.2,Math.min(1,(+data.fitScale||100)/100));
+    const nCols=Math.max(1,data.shifts.length);
+    const wordW=Math.max(120,Math.floor((size.w-mg.left-mg.right)*MM*0.88/nCols-12));
     const pages=[];
-    document.querySelectorAll("#pagesContainer > .paper").forEach(p=>{
-        pages.push(p.querySelector(".sheet-content").innerHTML);
-    });
+    for(const p of document.querySelectorAll("#pagesContainer > .paper")){
+        const cl=p.querySelector(".sheet-content").cloneNode(true);
+        cl.querySelectorAll(".crop-ui").forEach(n=>n.remove());
+        for(const box of cl.querySelectorAll(".scheme-crop")){
+            const si=+box.dataset.si;
+            const src=await bakeScheme(si);
+            const im=document.createElement("img");
+            im.src=src;im.width=wordW;im.height=Math.round(wordW*cropCfg(si).r);
+            box.replaceWith(im);
+        }
+        pages.push(cl.innerHTML);
+    }
     const html=`<!DOCTYPE html>
 <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
 <head><meta charset="utf-8">
@@ -826,6 +1046,7 @@ ${pages.map((p,i)=>`<div class="sheet-content">${p}</div>${i<pages.length-1?'<br
     const blob=new Blob(['\ufeff',html],{type:"application/msword"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);
     a.download="tehnologicheskaya-karta.doc";a.click();URL.revokeObjectURL(a.href);
+    }catch(err){console.error(err);alert("Не удалось сформировать Word-файл.")}
 }
 
 /* ============ ПЗ ============ */
@@ -1068,6 +1289,13 @@ $("breakAfter").addEventListener("change",e=>setBreakAfter(e.target.value));
 window.addEventListener("resize",()=>{if($("sheetView")&&$("sheetView").style.display==="flex")checkFit();else requestAnimationFrame(fitPaperToPanel)});
 window.addEventListener("beforeprint",()=>{applyScaleToPages(data.fitScale)});
 window.addEventListener("afterprint",()=>{requestAnimationFrame(fitPaperToPanel)});
+
+/* Секции-аккордеоны (работают на телефоне; на компьютере все секции открыты) */
+document.querySelectorAll("aside .panel").forEach((p,i)=>{
+    const h=p.querySelector("h2");
+    if(i===0)p.classList.add("open");
+    if(h)h.addEventListener("click",()=>p.classList.toggle("open"));
+});
 
 editor();updateDoc();
 </script></body></html>
