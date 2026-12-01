@@ -25,9 +25,14 @@ aside{padding:14px;background:#f8fafc;border-right:1px solid #cbd5e1;overflow-y:
 .preview-wrap{display:block;margin:0 auto}
 .paperScaler{transform-origin:top left;display:inline-block;position:relative}
 .paper{background:white;box-sizing:border-box;box-shadow:0 3px 20px #17203318;margin-bottom:10px;position:relative}
-/* Поля: A3 альбомная — слева 20мм, остальные 5мм; A4 альбомная — сверху 20мм, остальные 5мм */
-.paper.fmt-a3{width:420mm;height:297mm;overflow:hidden;padding:5mm 5mm 5mm 20mm}
-.paper.fmt-a4{width:297mm;height:210mm;overflow:hidden;padding:20mm 5mm 5mm 5mm}
+/* Лист показывается целиком; содержимое обрезается ровно по области печати.
+   Поля: A3 альбомная — слева 20мм, остальные 5мм; A4 альбомная — сверху 20мм, остальные 5мм */
+.paper.fmt-a3{width:420mm;height:297mm;overflow:hidden;padding:0}
+.paper.fmt-a4{width:297mm;height:210mm;overflow:hidden;padding:0}
+.paper .clip{position:absolute;overflow:hidden}
+.fmt-a3 .clip,.fmt-a3::after{top:5mm;right:5mm;bottom:5mm;left:20mm}
+.fmt-a4 .clip,.fmt-a4::after{top:20mm;right:5mm;bottom:5mm;left:5mm}
+.paper::after{content:"";position:absolute;pointer-events:none;outline:1px dashed #94a3b8}
 .sheet-content{font-size:12pt}
 .doc-title{text-align:center;font-size:16pt;font-weight:bold;margin:0 0 2pt}
 .doc-subtitle{text-align:center;font-size:12pt;margin:0 0 10pt}
@@ -72,18 +77,38 @@ aside{padding:14px;background:#f8fafc;border-right:1px solid #cbd5e1;overflow-y:
     html,body{padding:0;margin:0;background:white}
     .bar,aside,.stale,.page-indicator,.sheet-view{display:none!important}
     .layout{display:block;height:auto}
-    .preview{padding:0;margin:0;overflow:visible;background:white}
+    .preview{padding:0;margin:0;overflow:visible;background:white;display:block!important;position:static!important;width:auto!important;height:auto!important}
     .preview-wrap{margin:0;padding:0}
     .paperScaler{transform:none!important;width:auto!important;height:auto!important;display:block}
     #pagesContainer{display:block}
     .paper{box-shadow:none!important;margin:0!important;display:block}
-    .paper.fmt-a3{width:420mm;height:296.9mm;padding:5mm 5mm 5mm 20mm}
-    .paper.fmt-a4{width:297mm;height:209.9mm;padding:20mm 5mm 5mm 5mm}
-    .paper > .sheet-content{max-height:100%;overflow:hidden}
+    .paper.fmt-a3{width:420mm;height:296.9mm;padding:0}
+    .paper.fmt-a4{width:297mm;height:209.9mm;padding:0}
+    .paper::after,.mtabs,.viewbar{display:none!important}
     .paper:not(:last-child){page-break-after:always;break-after:page}
     .paper:last-child{page-break-after:auto;break-after:auto}
 }
-@media(max-width:900px){.layout{grid-template-columns:1fr;height:auto}aside{max-height:none;overflow:visible}.preview{overflow:visible}.bar{align-items:flex-start;flex-direction:column}}
+.mtabs,.viewbar{display:none}
+@media(max-width:900px){
+ body{padding-top:0;padding-bottom:58px}
+ .bar{position:sticky;padding:8px 10px}
+ .bar>b{display:none}
+ .actions{flex-wrap:nowrap;overflow-x:auto;width:100%;padding-bottom:2px}
+ .btn{white-space:nowrap;padding:10px 12px}
+ .layout{display:block;height:auto}
+ aside{border-right:0;overflow:visible}
+ /* вкладка «Просмотр» скрыта за экраном, но не display:none — чтобы лист можно было измерять */
+ .preview{position:absolute;left:-200vw;top:0;width:100vw;padding:6px;overflow:auto;height:calc(100vh - 118px);height:calc(100dvh - 118px)}
+ body.show-view aside{display:none}
+ body.show-view .preview{position:static;width:auto}
+ .stale{top:46px}
+ input,select,textarea{font-size:16px!important}
+ .mtabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:120;background:#172033}
+ .mtabs button{flex:1;padding:14px 0;border:0;background:none;color:#cbd5e1;font-size:15px}
+ body:not(.show-view) .mtabs .t-edit,body.show-view .mtabs .t-view{color:#fff;font-weight:bold;box-shadow:inset 0 -3px #5b8cff}
+ .viewbar{display:flex;gap:6px;position:sticky;top:0;z-index:6;margin-bottom:6px}
+ .viewbar button{flex:1;padding:10px;border:1px solid #cbd5e1;border-radius:5px;background:#fff}
+}
 </style></head><body>
 <header class="bar"><b>Конструктор технологических карт · линейные объекты</b><div class="actions"><button class="btn primary" onclick="updateDoc()">▶ Обновить техкарту</button><button class="btn pz" onclick="downloadPZ()">📋 Выгрузить ПЗ</button><button class="btn" onclick="downloadWord()">📄 Скачать Word</button><button class="btn" onclick="downloadDXF()">📐 Скачать DXF</button><button class="btn" onclick="saveJSON()">💾 JSON</button><button class="btn" onclick="document.getElementById('jsonFile').click()">📂 Открыть</button><input type="file" id="jsonFile" accept=".json" hidden onchange="loadJSON(event)"><button class="btn" onclick="printDocument()">🖨 Печать / PDF</button></div></header>
 <div class="layout"><aside>
@@ -121,10 +146,10 @@ aside{padding:14px;background:#f8fafc;border-right:1px solid #cbd5e1;overflow-y:
 <section class="panel"><h2>6. Проверка модели</h2><div class="inside"><div class="fitinfo" id="checkInfo"></div></div></section>
 </aside>
 <main class="preview" id="previewArea">
-<div class="stale" id="stale" hidden>Есть несохранённые изменения. Нажмите «Обновить техкарту».</div>
+<div class="viewbar"><button onclick="zoomView(-1)">−</button><button onclick="zoomView(0)">По ширине</button><button onclick="zoomView(1)">+</button></div><div class="stale" id="stale" hidden>Есть несохранённые изменения. Нажмите «Обновить техкарту».</div>
 <div class="page-indicator" id="pageIndicator"></div>
 <div class="preview-wrap"><div class="paperScaler" id="paperScaler"><div id="pagesContainer"></div></div></div>
-</main></div>
+</main></div><nav class="mtabs"><button class="t-edit" onclick="setTab('edit')">✏️ Ввод</button><button class="t-view" onclick="setTab('view')">📄 Просмотр</button></nav>
 <script>
 const $=id=>document.getElementById(id), roman=["I","II","III","IV","V","VI","VII","VIII","IX","X"];
 const MM=96/25.4;
@@ -565,6 +590,9 @@ function buildHourTableHTML(){
     return html;
 }
 
+/* Содержимое листа помещается в .clip — область печати (внутри полей) */
+function wrapClip(p){const c=document.createElement("div");c.className="clip";while(p.firstChild)c.appendChild(p.firstChild);p.appendChild(c)}
+
 function renderPages(){
     const container=$("pagesContainer");
     container.innerHTML="";
@@ -594,7 +622,7 @@ function renderPages(){
         ${buildTableHTML()}
         ${buildDirectionHTML()}
       </div>`;
-    container.appendChild(page1);
+    wrapClip(page1);container.appendChild(page1);
 
     const page1Content=page1.querySelector(".sheet-content");
     const prevZoom=page1Content.style.zoom; page1Content.style.zoom="1";
@@ -634,7 +662,7 @@ function renderPages(){
             ${buildHourTableHTML()}
             ${noteTxt?`<div class="note"><h4>Примечание</h4><p>${esc(noteTxt)}</p></div>`:""}
           </div>`;
-        container.appendChild(page2);
+        wrapClip(page2);container.appendChild(page2);
     } else {
         const addon=document.createElement("div");
         addon.innerHTML=`${buildHourTableHTML()}${noteTxt?`<div class="note"><h4>Примечание</h4><p>${esc(noteTxt)}</p></div>`:""}`;
@@ -649,10 +677,23 @@ function renderPages(){
 }
 function applyScaleToPages(scalePct){
     const s=Math.max(0.2,Math.min(1,(+scalePct||100)/100));
-    document.querySelectorAll(".paper > .sheet-content").forEach(el=>{el.style.zoom=s});
+    document.querySelectorAll(".paper .sheet-content").forEach(el=>{el.style.zoom=s});
     let st=document.getElementById("printZoomStyle");
     if(!st){st=document.createElement("style");st.id="printZoomStyle";document.head.appendChild(st)}
     st.textContent=`@media print { .sheet-content { zoom: ${s} !important; } }`;
+    checkOverflow(s);
+}
+/* Предупреждение: что не помещается в область печати, при печати будет обрезано */
+function checkOverflow(s){
+    const mg=MARGINS[data.format],availH=(PAGE[data.format].h-mg.top-mg.bottom)*MM,bad=[];
+    document.querySelectorAll("#pagesContainer .paper").forEach((p,i)=>{
+        const c=p.querySelector(".sheet-content"),z=c.style.zoom;
+        c.style.zoom="1";const h=c.scrollHeight;c.style.zoom=z;
+        if(h*s>availH+2)bad.push(i+1);
+    });
+    const el=$("pageIndicator");if(!el)return;
+    const old=el.querySelector(".ovf");if(old)old.remove();
+    if(bad.length)el.insertAdjacentHTML("beforeend",` <span class="ovf" style="color:#b42318;font-weight:bold">· Лист ${bad.join(", ")} не помещается и при печати будет обрезан: уменьшите масштаб или включите автоподбор</span>`);
 }
 function computeAutoScale(){
     const container=$("pagesContainer");
@@ -667,16 +708,18 @@ function computeAutoScale(){
     content.style.zoom=prev||"";
     return Math.min(1, availH/natH);
 }
+let viewZoom=1;
+function zoomView(d){viewZoom=d===0?1:Math.max(.5,Math.min(6,viewZoom*(d>0?1.25:0.8)));fitPaperToPanel()}
+function setTab(t){document.body.classList.toggle("show-view",t==="view");if(t==="view"){updateDoc();requestAnimationFrame(fitPaperToPanel)}window.scrollTo(0,0)}
 function fitPaperToPanel(){
     const area=$("previewArea"), scaler=$("paperScaler");
-    if(!area||!scaler)return;
+    if(!area||!scaler||area.offsetParent===null)return;
     scaler.style.transform="";scaler.style.width="";scaler.style.height="";
     const paperW=scaler.offsetWidth;
     if(!paperW)return;
-    const pad=28;
-    const available=area.clientWidth-pad;
+    const available=area.clientWidth-(innerWidth<=900?12:28);
     if(available<=0)return;
-    const scale=Math.min(1, available/paperW);
+    const scale=Math.min(1,available/paperW)*viewZoom;
     scaler.style.transformOrigin="top left";
     scaler.style.transform=`scale(${scale})`;
     scaler.style.width=(paperW*scale)+"px";
@@ -707,7 +750,7 @@ function checkFit(){
     frame.style.height=(totalH*previewScale)+"px";
     inner.style.transform=`scale(${previewScale})`;
     inner.style.transformOrigin="top left";
-    const content=document.querySelector("#pagesContainer > .paper > .sheet-content");
+    const content=document.querySelector("#pagesContainer .paper .sheet-content");
     const prev=content.style.zoom;content.style.zoom="1";
     const natH=content.scrollHeight; content.style.zoom=prev||"";
     const mg=MARGINS[data.format];
