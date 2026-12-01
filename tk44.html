@@ -34,7 +34,7 @@ aside{padding:14px;background:#f8fafc;border-right:1px solid #cbd5e1;overflow-y:
 .sheet-inner{position:absolute;top:0;left:0;transform-origin:top left}
 .fitinfo{font-size:11px;color:#475467;margin-top:8px;line-height:1.5}.fitinfo b{color:#202939}.fitinfo .bad{color:#b42318;font-weight:bold}.fitinfo .ok{color:#067647;font-weight:bold}
 
-/* Кнопки редактирования схемы трассировки (на печать не выводятся) */
+/* Кнопки редактирования загруженной схемы (на печать не выводятся) */
 .scheme-crop.active{outline:2px solid #2457c5;cursor:move;touch-action:none}
 .crop-ui{position:absolute;inset:0;pointer-events:none;font-family:Arial,sans-serif}
 .crop-ui button{pointer-events:auto;border:1px solid #2457c5;background:#fff;color:#2457c5;border-radius:5px;padding:3px 9px;font-size:18px;line-height:1.2;cursor:pointer}
@@ -135,13 +135,13 @@ aside{padding:14px;background:#f8fafc;border-right:1px solid #cbd5e1;overflow-y:
 <div class="field"><label>Подзаголовок (на титуле)</label><input id="subtitle" value="на производство работ на линейном объекте"></div>
 <div class="two">
     <div class="field"><label>Смена, ч</label><input id="hours" type="number" min="1" max="24" value="8"></div>
-    <div class="field"><label>Начало смены, ч</label><input id="shiftStart" type="number" min="0" max="23" value="8"></div>
+    <div class="field"><label>Начало смены</label><input id="shiftStart" type="time" value="08:00"></div>
 </div>
 <div class="field"><label>Направление потока</label><select id="direction"><option value="right">Слева направо</option><option value="left">Справа налево</option></select></div>
 <div class="field"><label>Примечание (пусто — блок скрыт)</label><textarea id="note">Состав и последовательность работ уточняются по рабочей документации, ППР и применимым нормативным требованиям.</textarea></div>
 </div></section>
 <section class="panel"><h2>3. Захватки: длина, работы, машины</h2><div class="inside">
-<p class="hint">Начало работ — время (ЧЧ:ММ). Длительность — в часах. Масштаб и обрезку своей схемы трассировки меняйте прямо в просмотре кнопкой «✥ Править».</p><div id="editor"></div><button class="btn primary" style="width:100%" onclick="addShift()">+ Добавить захватку</button></div></section>
+<p class="hint">💡 Схемы и графики правятся прямо в предпросмотре: перетаскивайте машины, подписи и линии графика. Двойной щелчок возвращает машину или подпись на место. Загруженную схему масштабируют и обрезают кнопкой «✥ Править».</p><div id="editor"></div><button class="btn primary" style="width:100%" onclick="addShift()">+ Добавить захватку</button></div></section>
 <section class="panel"><h2>4. Организационный перерыв</h2><div class="inside"><label style="display:flex;gap:8px;align-items:center;margin-bottom:8px"><input type="checkbox" id="breakEnabled" onchange="setBreakEnabled(this.checked)"> Добавить перерыв</label><div class="field"><label>Текст столбца</label><input id="breakText" value="Организационный перерыв 2 смены" onchange="setBreakText(this.value)"></div><div class="field"><label>Ввести перерыв после:</label><select id="breakAfter" onchange="setBreakAfter(this.value)"></select></div></div></section>
 <section class="panel"><h2>5. Формат листа и предпросмотр</h2><div class="inside">
 <div class="two">
@@ -150,7 +150,7 @@ aside{padding:14px;background:#f8fafc;border-right:1px solid #cbd5e1;overflow-y:
 </div>
 <label style="display:flex;gap:8px;align-items:center;font-size:15px;margin-bottom:10px"><input type="checkbox" id="fitOne"><span>Автоподбор под один лист</span></label>
 <button class="btn primary" style="width:100%" onclick="checkFit()">🔍 Проверить вид</button>
-<div class="fitinfo" id="fitInfo">Нажмите «Проверить вид», чтобы построить предпросмотр.</div>
+<div class="fitinfo" id="fitInfo"></div>
 <div class="sheet-view" id="sheetView" style="display:none;margin-top:10px">
   <div class="sheet-frame" id="sheetFrame"><div class="sheet-inner" id="sheetInner"></div></div>
 </div>
@@ -169,6 +169,7 @@ const $=id=>document.getElementById(id), roman=["I","II","III","IV","V","VI","VI
 const MM=96/25.4;
 const PAGE={a3:{w:420,h:297},a4:{w:297,h:210}};
 const MARGINS={a3:{left:20,right:5,top:5,bottom:5},a4:{left:5,right:5,top:20,bottom:5}};
+const SCH={W:380,HS:132,CY:52,PER:3,SC:1.12};
 
 /* ===== Единые стили листа: используются и в просмотре, и в окне печати ===== */
 const SHEET_CSS=`
@@ -215,7 +216,9 @@ const SHEET_CSS=`
 .hour-endpoint{cursor:ns-resize;stroke:#202939;stroke-width:1.5;fill:#fff}
 .machine-label,.time-label-line{font-size:11px;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:2.5px;stroke-linejoin:round}
 .label-group{cursor:grab;pointer-events:all}
-.sch-t{font-size:12px;text-anchor:middle;fill:#111}
+.sch-t{font-size:12px;text-anchor:middle;fill:#111;pointer-events:none}
+.sch-m{cursor:grab;touch-action:none}
+.sch-l{cursor:move}
 .scheme-crop{position:relative;width:100%;overflow:hidden;background:#fff}
 .scheme-crop img{position:absolute;display:block;max-width:none;max-height:none;user-select:none;-webkit-user-drag:none}
 @media print{
@@ -290,12 +293,10 @@ function normMachine(m){
 }
 function normAll(){data.shifts.forEach(s=>s.operations.forEach(op=>op.machines.forEach(normMachine)))}
 
-function hoursToTime(v){
-    const abs=data.shiftStart+(+v||0);
-    const h=((Math.round(abs*4)/4)%24+24)%24;
-    const hh=Math.floor(h), mm=Math.round((h-hh)*60);
-    return String(hh).padStart(2,'0')+":"+String(mm).padStart(2,'0');
-}
+/* Время: «ЧЧ:ММ» <-> часы (дробные) */
+function parseTime(v,def){const m=/^(\d{1,2}):(\d{2})/.exec(String(v||""));return m?Math.min(23,+m[1])+Math.min(59,+m[2])/60:def}
+function fmtTime(h){const t=((Math.round(h*60)%1440)+1440)%1440;return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")}
+function hoursToTime(v){return fmtTime(data.shiftStart+(+v||0))}
 function buildTimeOptions(selected){
     const out=[];const steps=Math.round(data.hours*2);
     for(let i=0;i<=steps;i++){const t=i*0.5;const label=hoursToTime(t);const sel=(Math.abs(t-selected)<0.01)?"selected":"";out.push(`<option value="${t}" ${sel}>${label}</option>`)}
@@ -305,7 +306,7 @@ function general(){
     data.obj=$("obj").value;data.kind=$("kind").value;data.org=$("org").value;data.subtitle=$("subtitle").value;
     data.developer=$("developer").value;data.receiver=$("receiver").value;
     data.hours=Math.max(1,Math.min(24,+$("hours").value||8));
-    data.shiftStart=Math.max(0,Math.min(23,+$("shiftStart").value||0));
+    data.shiftStart=parseTime($("shiftStart").value,data.shiftStart??8);
     data.format=$("format").value;data.direction=$("direction").value;data.note=$("note").value;
     data.fitOne=$("fitOne").checked;data.fitScale=+$("fitScale").value||100;
     normAll();
@@ -367,7 +368,8 @@ function loadJSON(ev){
             if(!d.userSchemes)d.userSchemes={};
             if(!d.userSchemeCfg)d.userSchemeCfg={};
             data=d;activeCrop=-1;
-            ["obj","kind","org","subtitle","developer","receiver","hours","shiftStart","format","direction","note"].forEach(id=>{if(data[id]!==undefined&&$(id))$(id).value=data[id]});
+            ["obj","kind","org","subtitle","developer","receiver","hours","format","direction","note"].forEach(id=>{if(data[id]!==undefined&&$(id))$(id).value=data[id]});
+            $("shiftStart").value=fmtTime(+data.shiftStart||0);
             $("fitOne").checked=!!data.fitOne;$("fitScale").value=data.fitScale||100;
             editor(); updateDoc();
         }catch(e){alert("Не удалось прочитать JSON-файл проекта.")}
@@ -417,7 +419,7 @@ function editor(){
             </div>
             <div class="field"><label>Своя схема трассировки (PNG/JPG)</label>
               <input type="file" accept="image/*" onchange="uploadShiftImage(event,${si})">
-              ${hasImg?`<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><img src="${data.userSchemes[si]}" style="max-height:60px;border:1px solid #cbd5e1"><button class="btn mini danger" onclick="clearShiftImage(${si})">Удалить</button></div><div class="hint">Масштаб и обрезка — в просмотре, кнопка «✥ Править».</div>`:`<div class="hint">Не загружено — будет автоматическая схема (вид сверху).</div>`}
+              ${hasImg?`<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><img src="${data.userSchemes[si]}" style="max-height:60px;border:1px solid #cbd5e1"><button class="btn mini danger" onclick="clearShiftImage(${si})">Удалить</button></div>`:""}
             </div>
             <div class="subpanel"><div class="subpanel-title">Трудовые ресурсы</div>
               <div class="two"><div class="field"><label>Машинисты, чел.</label><input type="number" min="0" value="${+(s.workersDrivers??s.operations.reduce((n,op)=>n+op.machines.length,0))}" onchange="setShiftWorkers(${si},'workersDrivers',this.value)"></div>
@@ -496,7 +498,7 @@ function uploadShiftImage(ev,si){
 }
 function clearShiftImage(si){delete data.userSchemes[si];if(data.userSchemeCfg)delete data.userSchemeCfg[si];if(activeCrop===si)activeCrop=-1;editor();markStale()}
 
-/* ===== Масштаб и обрезка схемы трассировки прямо в просмотре =====
+/* ===== Масштаб и обрезка загруженной схемы прямо в просмотре =====
    cfg: z — масштаб (1 = по ширине ячейки), x,y — смещение в долях ширины, r — высота окна = r * ширина */
 let activeCrop=-1;
 const cropPtr=new Map();
@@ -610,14 +612,16 @@ function wrapLabel(name,max){
     if(lines.length>2){lines.length=2;lines[1]=lines[1].slice(0,max-1)+"…"}
     return lines;
 }
-/* Полоса проезжей части: кромки с делениями, ось (штрих), машины в плане, стрелки движения, подписи */
+/* Полоса проезжей части: кромки с делениями, ось (штрих), машины в плане, стрелки движения, подписи.
+   Машины и подписи можно перетаскивать; смещения хранятся в захватке (schemePos). */
 function planSchemeSVG(sh){
+    const si=data.shifts.indexOf(sh),pos=sh.schemePos||{};
     const seen=new Set(),list=[];
     sh.operations.forEach(op=>op.machines.forEach(m=>{const k=(m.name||"").trim();if(!k||seen.has(k))return;seen.add(k);list.push({name:k,kind:detectMachine(k)})}));
     if(!list.length)return "";
     const toRight=data.direction!=="left";
-    const W=380,HS=132,CY=52,PER=3,SC=1.12,nStrips=Math.ceil(list.length/PER);
-    const f=toRight?1:-1,lo=toRight?40:76,hi=toRight?W-76:W-40;
+    const {W,HS,CY,PER,SC}=SCH,nStrips=Math.ceil(list.length/PER);
+    const f=toRight?1:-1,lo=toRight?60:72,hi=toRight?W-72:W-60;
     let svg=`<svg class="scheme-svg" viewBox="0 0 ${W} ${HS*nStrips}" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg">`;
     for(let s=0;s<nStrips;s++){
         const chunk=list.slice(s*PER,s*PER+PER);
@@ -629,14 +633,72 @@ function planSchemeSVG(sh){
         svg+=`<line x1="6" y1="${yo+6}" x2="${W-6}" y2="${yo+6}" stroke="#202939" stroke-width="1.2"/><line x1="6" y1="${yo+HS-6}" x2="${W-6}" y2="${yo+HS-6}" stroke="#202939" stroke-width="1.2"/>`;
         svg+=`<line x1="6" y1="${yo+CY}" x2="${W-6}" y2="${yo+CY}" stroke="#64748b" stroke-width="1" stroke-dasharray="10 6"/>`;
         chunk.forEach((m,i)=>{
-            const n=chunk.length,x=n===1?(lo+hi)/2:lo+(hi-lo)*i/(n-1),y=yo+CY;
-            svg+=`<g transform="translate(${x} ${y}) scale(${f*SC} ${SC})">${planIcon(m.kind)}</g>`;
-            const ax=x+f*46;
-            svg+=`<line x1="${ax}" y1="${y}" x2="${ax+f*16}" y2="${y}" stroke="#202939" stroke-width="1.6"/><polygon points="${ax+f*22},${y} ${ax+f*14},${y-4} ${ax+f*14},${y+4}" fill="#202939"/>`;
-            wrapLabel(m.name,18).forEach((t,k)=>{svg+=`<text class="sch-t" x="${x}" y="${y+40+k*14}">${esc(t)}</text>`});
+            const n=chunk.length,bx=n===1?(lo+hi)/2:lo+(hi-lo)*i/(n-1),by=yo+CY;
+            const p=pos[m.name]||{},mx=p.mx||0,my=p.my||0;
+            const lines=wrapLabel(m.name,16),hw=Math.max(...lines.map(t=>t.length))*3.4;
+            let lx=p.lx,ly=p.ly||0;
+            if(lx==null){lx=0;const cx=bx+mx;if(cx-hw<4)lx=4+hw-cx;else if(cx+hw>W-4)lx=W-4-hw-cx}
+            const ax=f*46;
+            svg+=`<g class="sch-m" data-si="${si}" data-k="${esc(m.name)}" data-bx="${bx}" data-by="${by}" data-yo="${yo}" data-n="${lines.length}" data-hw="${hw}" transform="translate(${bx+mx} ${by+my})" onpointerdown="schemeDrag(event,'m')" ondblclick="schemeReset(event,'m')">`;
+            svg+=`<rect x="-44" y="-28" width="88" height="56" fill="transparent"/>`;
+            svg+=`<g transform="scale(${f*SC} ${SC})">${planIcon(m.kind)}</g>`;
+            svg+=`<line x1="${ax}" y1="0" x2="${ax+f*16}" y2="0" stroke="#202939" stroke-width="1.6"/><polygon points="${ax+f*22},0 ${ax+f*14},-4 ${ax+f*14},4" fill="#202939"/>`;
+            svg+=`<g class="sch-l" transform="translate(${lx} ${ly})" onpointerdown="schemeDrag(event,'l')" ondblclick="schemeReset(event,'l')"><rect x="${-hw}" y="29" width="${2*hw}" height="${lines.length*14+4}" fill="transparent"/>`;
+            lines.forEach((t,k)=>{svg+=`<text class="sch-t" x="0" y="${40+k*14}">${esc(t)}</text>`});
+            svg+=`</g></g>`;
         });
     }
     return svg+"</svg>";
+}
+/* Перетаскивание машины (part = 'm') или её подписи (part = 'l') по схеме */
+function schemeDrag(ev,part){
+    const g=ev.currentTarget,root=g.closest(".sch-m");
+    if(!root)return;
+    ev.preventDefault();ev.stopPropagation();
+    const svg=root.ownerSVGElement,si=+root.dataset.si,key=root.dataset.k,sh=data.shifts[si];
+    if(!sh||!svg)return;
+    if(!sh.schemePos)sh.schemePos={};
+    const p=sh.schemePos[key]||(sh.schemePos[key]={});
+    p.mx=p.mx||0;p.my=p.my||0;
+    const vb=svg.viewBox.baseVal,rc=svg.getBoundingClientRect(),k=rc.width?vb.width/rc.width:1;
+    const bx=+root.dataset.bx,by=+root.dataset.by,yo=+root.dataset.yo,n=+root.dataset.n,hw=+root.dataset.hw;
+    const lab=root.querySelector(".sch-l");
+    const tr=el=>{const m=/translate\(\s*(-?[\d.eE+-]+)[ ,]+(-?[\d.eE+-]+)\s*\)/.exec(el.getAttribute("transform")||"");return m?[+m[1],+m[2]]:[0,0]};
+    const s0=part==="m"?[p.mx,p.my]:tr(lab);
+    const x0=ev.clientX,y0=ev.clientY,id=ev.pointerId,W=vb.width,HS=SCH.HS;
+    const lim=(v,a,b)=>Math.max(a,Math.min(b,v));
+    let moved=false;
+    const move=e=>{
+        if(e.pointerId!==id)return;
+        if(Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>2)moved=true;
+        if(!moved)return;
+        const dx=(e.clientX-x0)*k,dy=(e.clientY-y0)*k;
+        if(part==="m"){
+            p.mx=lim(s0[0]+dx,30-bx,W-30-bx);
+            p.my=lim(s0[1]+dy,yo+26-by,yo+HS-26-by);
+            root.setAttribute("transform",`translate(${bx+p.mx} ${by+p.my})`);
+        }else{
+            const cx=bx+p.mx,cy=by+p.my;
+            p.lx=lim(s0[0]+dx,hw+4-cx,W-hw-4-cx);
+            p.ly=lim(s0[1]+dy,yo+14-cy-40,yo+HS-8-cy-40-(n-1)*14);
+            lab.setAttribute("transform",`translate(${p.lx} ${p.ly})`);
+        }
+        markStale();
+    };
+    const up=e=>{
+        if(e.pointerId!==id)return;
+        window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up);
+        if(moved)renderPages();
+    };
+    window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
+}
+function schemeReset(ev,part){
+    ev.preventDefault();ev.stopPropagation();
+    const root=ev.currentTarget.closest(".sch-m"),sh=root&&data.shifts[+root.dataset.si];
+    if(!sh||!sh.schemePos||!sh.schemePos[root.dataset.k])return;
+    if(part==="l"){delete sh.schemePos[root.dataset.k].lx;delete sh.schemePos[root.dataset.k].ly}
+    else delete sh.schemePos[root.dataset.k];
+    markStale();renderPages();
 }
 function cellSchemeHTML(sh){
     const si=data.shifts.indexOf(sh);
@@ -1073,7 +1135,7 @@ li { margin-bottom: 2pt; }
 <p><b>Разработчик:</b> ${esc(data.developer||'—')}</p>
 <p><b>Принимающий:</b> ${esc(data.receiver||'—')}</p>
 <p><b>Продолжительность смены:</b> ${data.hours} ч</p>
-<p><b>Начало смены:</b> ${String(data.shiftStart).padStart(2,'0')}:00</p>
+<p><b>Начало смены:</b> ${fmtTime(data.shiftStart)}</p>
 <p><b>Направление потока:</b> ${data.direction === 'left' ? 'справа налево' : 'слева направо'}</p>
 <h2>2. Основание для разработки</h2>
 <p>Пояснительная записка составлена к технологической карте на ${esc((data.kind||'').toLowerCase())} на объекте «${esc(data.obj||'')}».</p>
@@ -1114,7 +1176,7 @@ ${worksHTML}
 </table>
 <p>Показатели использования техники: ${data.shifts.map(s=>{const t=shiftStats(s);return "захватка "+esc(s.name)+" — MH = "+t.mh.toFixed(2)+" ч, EMH = "+t.emh.toFixed(2)+" ч, U = "+t.u.toFixed(2)}).join("; ")}.</p>
 <h2>7. Организация производства работ</h2>
-<p>Режим производства работ — ${data.hours}-часовая смена, начало смены в ${String(data.shiftStart).padStart(2,'0')}:00.</p>
+<p>Режим производства работ — ${data.hours}-часовая смена, начало смены в ${fmtTime(data.shiftStart)}.</p>
 <p>Направление развития потока: ${data.direction === 'left' ? 'справа налево' : 'слева направо'}.</p>
 ${breakHTML}
 <h2>8. Требования к качеству работ</h2>
