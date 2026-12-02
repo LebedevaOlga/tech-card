@@ -1,0 +1,1318 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Конструктор технологической карты</title>
+<style>
+:root{--ink:#202939;--line:#aeb8c5;--blue:#2457c5}
+*{box-sizing:border-box}body{margin:0;background:#eef2f6;color:var(--ink);font:14px Arial,sans-serif;padding-top:56px}button,input,textarea,select{font:inherit}button{cursor:pointer}
+.bar{background:#172033;color:white;padding:12px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;position:fixed;top:0;left:0;right:0;z-index:100;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.bar .sub{display:none}
+.actions{display:flex;gap:7px;flex-wrap:wrap}.btn{padding:8px 11px;border:1px solid #cbd5e1;border-radius:5px;background:white;color:#172033}.primary{background:var(--blue);border-color:var(--blue);color:white}.pz{background:#0d7a4d;border-color:#0d7a4d;color:white}.danger{color:#b42318;background:#fff5f5}.mini{padding:4px 8px;font-size:11px}
+.layout{display:grid;grid-template-columns:380px minmax(0,1fr);height:calc(100vh - 56px)}
+aside{padding:14px;background:#f8fafc;border-right:1px solid #cbd5e1;overflow-y:auto}
+.panel{background:white;border:1px solid #cbd5e1;border-radius:7px;margin-bottom:12px;overflow:hidden}.panel h2{font-size:13px;background:#f1f5f9;padding:10px 12px;margin:0;border-bottom:1px solid #cbd5e1}.inside{padding:11px}
+.field{margin-bottom:9px}.field label{display:block;font-size:12px;color:#667085;margin-bottom:4px}.field input,.field textarea,.field select{width:100%;padding:7px;border:1px solid #cbd5e1;border-radius:4px}.field textarea{min-height:58px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hint{font-size:12px;line-height:1.45;color:#667085}
+.shift{border:1px solid #cbd5e1;border-radius:6px;margin:9px 0;overflow:hidden}.shifthead{padding:7px 8px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0}.shiftbody{padding:9px}
+.opblock{border:1px dashed #cbd5e1;border-radius:5px;padding:7px;margin:7px 0;background:#fbfdff}
+.ophead{display:grid;grid-template-columns:18px 1fr 22px;gap:5px;align-items:center;margin-bottom:5px}.ophead .num{font-size:11px;color:#475467;text-align:center}.ophead select,.ophead input{padding:5px;border:1px solid #cbd5e1;border-radius:4px;font-size:11px;width:100%}.ophead button{border:1px solid #f2b8b5;border-radius:4px}
+.mach-block{border:1px solid #e2e8f0;border-radius:4px;padding:5px;margin:5px 0 5px 18px;background:white}
+.mach-row1{display:grid;grid-template-columns:18px 1fr 60px 22px;gap:4px;align-items:center}
+.mach-row2{display:grid;grid-template-columns:18px 1fr 65px 65px;gap:4px;align-items:center;margin-top:4px}
+.mach-block select,.mach-block input{padding:4px;border:1px solid #cbd5e1;border-radius:4px;font-size:11px;min-width:0;width:100%}
+.mach-block .num{font-size:11px;color:#475467;text-align:center}.mach-block .lbl{font-size:10px;color:#94a3b8}.mach-block button{border:1px solid #f2b8b5;border-radius:4px;padding:2px 4px}
+.addrow{padding-left:18px;margin-top:4px}
+.subpanel-title{font-size:13px;font-weight:bold;color:#202939;margin:0 0 6px}
+.preview{padding:14px;overflow:auto;background:#e2e8f0}
+.preview-wrap{display:block;margin:0 auto}
+.paperScaler{transform-origin:top left;display:inline-block;position:relative}
+#pagesContainer .pg{box-shadow:0 3px 20px #17203318;margin-bottom:10px}
+#sheetInner .pg{margin-bottom:10px}
+.page-indicator{font-size:12px;color:#475467;text-align:center;padding:6px 0}.page-indicator b{color:#202939}
+.stale{background:#fff8e1;border:1px solid #f0c36d;color:#7a5b00;padding:8px 10px;font-size:12px;border-radius:5px;margin-bottom:10px;position:sticky;top:0;z-index:5}
+.sheet-view{position:relative;width:100%;overflow:auto;background:#334155;border-radius:6px;padding:10px;display:flex;justify-content:center;align-items:flex-start}
+.sheet-frame{position:relative;background:white;box-shadow:0 4px 12px rgba(0,0,0,.35);overflow:hidden;flex:0 0 auto;border:1px solid #1e293b}
+.sheet-inner{position:absolute;top:0;left:0;transform-origin:top left}
+.fitinfo{font-size:11px;color:#475467;margin-top:8px;line-height:1.5}.fitinfo b{color:#202939}.fitinfo .bad{color:#b42318;font-weight:bold}.fitinfo .ok{color:#067647;font-weight:bold}
+
+/* Кнопки редактирования загруженной схемы (на печать не выводятся) */
+.scheme-crop.active{outline:2px solid #2457c5;cursor:move;touch-action:none}
+.crop-ui{position:absolute;inset:0;pointer-events:none;font-family:Arial,sans-serif}
+.crop-ui button{pointer-events:auto;border:1px solid #2457c5;background:#fff;color:#2457c5;border-radius:5px;padding:3px 9px;font-size:18px;line-height:1.2;cursor:pointer}
+.cb-edit{position:absolute;top:4px;right:4px}
+.cb-tools{position:absolute;top:4px;left:4px;display:flex;gap:4px}
+.cb-h{position:absolute;left:0;right:0;bottom:0;height:26px;text-align:center;line-height:26px;background:rgba(36,87,197,.88);color:#fff;font-size:15px;cursor:ns-resize;touch-action:none;pointer-events:auto}
+
+/* Карточки (удобный просмотр на телефоне) */
+#cardsView{display:none}
+.card{background:#fff;border:1px solid #cbd5e1;border-radius:12px;padding:16px;margin:0 0 14px;font-size:17px;line-height:1.45}
+.card h3{margin:0 0 8px;font-size:21px;line-height:1.25}.card h3 small{font-weight:normal;color:#667085;font-size:16px}
+.card p{margin:6px 0}
+.card .ck{margin:16px 0 5px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#667085;font-weight:bold}
+.card ol,.card ul{margin:0;padding-left:22px}.card .ml{list-style:none;padding:0}.card .ml li{margin-bottom:8px}
+.card .muted{color:#667085;font-size:15px}
+.card svg{max-width:100%;height:auto!important}
+.card .crop-ui button{font-size:16px;padding:8px 12px}
+.brk{background:#fffdf5;border:1px dashed #d0a200;border-radius:10px;padding:12px;margin:0 0 14px;text-align:center;font-weight:bold;font-size:16px}
+
+/* Печать из этой же страницы (Ctrl+P). Кнопка «Печать / PDF» открывает отдельный чистый лист. */
+@media print{
+    html,body{padding:0;margin:0;background:#fff}
+    body>*:not(.layout){display:none!important}
+    .layout{display:block;height:auto}
+    aside,.viewbar,.stale,.page-indicator,#cardsView,.sheet-view{display:none!important}
+    .preview{padding:0;margin:0;overflow:visible;background:#fff;display:block!important;position:static!important;width:auto!important;height:auto!important}
+    .preview-wrap{margin:0;padding:0;position:static!important;visibility:visible!important}
+    .paperScaler{transform:none!important;width:auto!important;height:auto!important;display:block}
+}
+.mtabs,.viewbar{display:none}
+
+/* ===== Телефон: вид «лендинга» — крупный текст, секции-аккордеоны, карточки ===== */
+@media(max-width:900px){
+ body{padding:0 0 74px;font-size:16px;background:#f3f6fb}
+ .bar{position:static;display:block;padding:22px 16px 16px;background:linear-gradient(135deg,#172033 0%,#2457c5 100%);box-shadow:none}
+ .bar>b{display:block;font-size:23px;line-height:1.25;margin-bottom:6px}
+ .bar .sub{display:block;font-size:15px;line-height:1.4;opacity:.9;margin-bottom:16px}
+ .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ .actions .btn{min-height:50px;font-size:16px;white-space:normal;padding:10px 8px;border-radius:10px}
+ .actions .primary{grid-column:1/-1;font-size:18px}
+ .layout{display:block;height:auto}
+ aside{border-right:0;overflow:visible;padding:14px 12px;background:transparent}
+ .panel{border-radius:14px;margin-bottom:12px}
+ .panel h2{font-size:18px;padding:17px 46px 17px 16px;position:relative;cursor:pointer;background:#fff;border-bottom:1px solid #e2e8f0}
+ .panel h2::after{content:"▾";position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:20px;color:#2457c5;transition:transform .2s}
+ .panel:not(.open) h2::after{transform:translateY(-50%) rotate(-90deg)}
+ .panel:not(.open) h2{border-bottom:0}
+ .panel:not(.open) .inside{display:none}
+ .inside{padding:14px}
+ .hint{font-size:15px}
+ .field{margin-bottom:14px}
+ .field label{font-size:15px;margin-bottom:6px}
+ .field input,.field textarea,.field select{padding:13px;font-size:16px;border-radius:8px}
+ .field textarea{min-height:90px}
+ .btn{min-height:46px;padding:11px 14px;font-size:16px;border-radius:9px}
+ .btn.mini{min-height:42px;padding:10px 14px;font-size:15px}
+ .shift{border-radius:10px}.shifthead{padding:11px 12px;font-size:17px}.shiftbody{padding:12px}
+ .opblock{padding:10px}
+ .ophead{grid-template-columns:1fr 46px;gap:8px}.ophead .num{display:none}
+ .ophead select,.ophead input,.mach-block select,.mach-block input{padding:12px 10px;font-size:16px;border-radius:8px}
+ .ophead button,.mach-row1 button{min-height:46px;font-size:18px;border-radius:8px}
+ .mach-block{margin:8px 0;padding:10px}
+ .mach-row1{grid-template-columns:1fr 84px 46px;gap:8px}
+ .mach-row1 .num,.mach-row2>span:first-child{display:none}
+ .mach-row2{grid-template-columns:1fr 1fr;gap:8px}
+ .mach-block .lbl{grid-column:1/-1;font-size:14px;color:#667085}
+ .addrow{padding-left:0}
+ .fitinfo{font-size:14px}
+ /* вкладка «Результат» скрыта за экраном (не display:none — чтобы лист можно было измерять) */
+ .preview{position:absolute;left:-200vw;top:0;width:100vw;padding:10px 12px;overflow-x:auto;background:transparent}
+ body.show-view aside{display:none}
+ body.show-view .preview{position:static;width:auto}
+ .stale{position:static;font-size:14px;padding:12px;border-radius:10px}
+ .page-indicator{font-size:14px}
+ body:not(.sheet-mode) .page-indicator{display:none}
+ #cardsView{display:block}
+ body.sheet-mode #cardsView{display:none}
+ body:not(.sheet-mode) .preview-wrap{position:absolute;left:-200vw;top:0;visibility:hidden}
+ .mtabs{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:120;background:#172033;box-shadow:0 -2px 10px rgba(0,0,0,.25)}
+ .mtabs button{flex:1;padding:17px 0;border:0;background:none;color:#cbd5e1;font-size:17px}
+ body:not(.show-view) .mtabs .t-edit,body.show-view .mtabs .t-view{color:#fff;font-weight:bold;box-shadow:inset 0 -4px #5b8cff}
+ body.show-view .viewbar{display:flex;gap:8px;position:sticky;top:0;z-index:50;padding:10px 12px;background:#eef2f6}
+ .viewbar button{flex:1;padding:12px 6px;border:1px solid #cbd5e1;border-radius:9px;background:#fff;font-size:16px;min-height:46px}
+ .viewbar .vb-mode{flex:2.2;background:#2457c5;color:#fff;border-color:#2457c5}
+ body:not(.sheet-mode) .vb-z{display:none}
+}
+</style></head><body>
+<header class="bar"><b>Конструктор технологических карт · линейные объекты</b><span class="sub">Заполните данные, проверьте карточки захваток и скачайте готовые документы.</span><div class="actions"><button class="btn primary" onclick="updateDoc()">▶ Обновить техкарту</button><button class="btn pz" onclick="downloadPZ()">📋 ПЗ (Word)</button><button class="btn" onclick="saveJSON()">💾 JSON</button><button class="btn" onclick="document.getElementById('jsonFile').click()">📂 Открыть</button><input type="file" id="jsonFile" accept=".json" hidden onchange="loadJSON(event)"><button class="btn" onclick="printDocument()">🖨 Печать / PDF</button><button class="btn" id="undoProjectBtn" onclick="undoProject()" disabled>Отменить действие</button><button class="btn" onclick="resetProject()">Очистить карту</button><button class="btn" onclick="document.getElementById('feedback').showModal()">Связь с разработчиками</button></div></header><dialog id="feedback"><form onsubmit="sendFeedback(event)"><h3>Связь с разработчиками</h3><div class="field"><label>Тема</label><select id="fbType"><option>Предложение по улучшению</option><option>Сообщение об ошибке</option><option>Благодарность</option><option>Другой вопрос</option></select></div><div class="field"><label>Сообщение</label><textarea id="fbText" required></textarea></div><p class="hint">Письмо откроется в вашем почтовом приложении.</p><button class="btn primary">Подготовить письмо</button> <button type="button" class="btn" onclick="this.closest('dialog').close()">Закрыть</button></form></dialog>
+<div class="layout"><aside>
+<section class="panel"><h2>1. Общие сведения</h2><div class="inside">
+<div class="field"><label>Наименование объекта</label><input id="obj" value="Строительство автомобильной дороги"></div>
+<div class="field"><label>Вид работ</label><input id="kind" value="Устройство щебёночного основания"></div>
+<div class="field"><label>Организация</label><input id="org" value="Строительная организация"></div>
+<div class="two">
+    <div class="field"><label>Разработчик</label><input id="developer" value="Инженер-технолог"></div>
+    <div class="field"><label>Принимающий</label><input id="receiver" value="Начальник участка"></div>
+</div>
+<div class="field"><label>Подзаголовок (на титуле)</label><input id="subtitle" value="на производство работ на линейном объекте"></div>
+<div class="two">
+    <div class="field"><label>Смена, ч</label><input id="hours" type="number" min="1" max="24" value="8"></div>
+    <div class="field"><label>Начало смены</label><input id="shiftStart" type="time" value="08:00"></div>
+</div>
+<div class="field"><label>Направление потока</label><select id="direction"><option value="right">Слева направо</option><option value="left" selected>Справа налево</option></select></div>
+<div class="field"><label>Примечание (пусто — блок скрыт)</label><textarea id="note">Пример по предоставленной технологической карте. Интервалы оценены по рисунку, численность рабочих не указана и требует ввода.</textarea></div>
+</div></section>
+<section class="panel"><h2>2. Поперечный профиль</h2><div class="inside"><div class="field"><label>Тип профиля</label><select id="profileType" onchange="profileChange()"><option value="none">Не показывать</option><option value="fill">Насыпь</option><option value="cut">Выемка</option></select></div><div id="profileFields"></div><div class="field"><label>Свой чертёж</label><input type="file" accept="image/*" onchange="profileUpload(event)"><button class="btn mini" onclick="rotateImage(-2)">Повернуть 90°</button> <button class="btn mini" onclick="delete data.profileImage;renderPages()">Удалить рисунок</button></div></div></section><section class="panel"><h2>3. Захватки: длина, работы, машины</h2><div class="inside">
+<p class="hint">💡 Кнопка ↻ над машиной задаёт угол поворота. Схемы и графики правятся прямо в предпросмотре: перетаскивайте машины, подписи и линии графика. Правый щелчок по машине — угол поворота. Двойной щелчок возвращает машину или подпись на место. Загруженную схему масштабируют и обрезают кнопкой «✥ Править».</p><div id="saveStatus" class="hint" role="status"></div><div id="editor"></div><button class="btn primary" style="width:100%" onclick="addShift()">+ Добавить захватку</button></div></section>
+<section class="panel"><h2>4. Технологические перерывы</h2><div class="inside"><div id="breakList"></div><button class="btn" onclick="addBreak()">+ Добавить перерыв</button></div></section>
+<section class="panel"><h2>5. Формат листа и предпросмотр</h2><div class="inside">
+<label><input type="checkbox" id="showTimes" checked onchange="data.showTimes=this.checked;renderPages()"> Показывать интервалы под линиями</label><div class="two">
+  <div class="field"><label>Формат листа</label><select id="format"><option value="a3">A3 (альбомная)</option><option value="a4">A4 (альбомная)</option></select></div>
+  <div class="field"><label>Масштаб, %</label><input type="number" id="fitScale" min="20" max="100" step="1" value="100"></div>
+</div>
+<label style="display:flex;gap:8px;align-items:center;font-size:15px;margin-bottom:10px"><input type="checkbox" id="fitOne"><span>Автоподбор под один лист</span></label>
+<button class="btn primary" style="width:100%" onclick="checkFit()">🔍 Проверить вид</button>
+<div class="fitinfo" id="fitInfo"></div>
+<div class="sheet-view" id="sheetView" style="display:none;margin-top:10px">
+  <div class="sheet-frame" id="sheetFrame"><div class="sheet-inner" id="sheetInner"></div></div>
+</div>
+</div></section>
+<section class="panel"><h2>6. Проверка модели</h2><div class="inside"><div class="fitinfo" id="checkInfo"></div></div></section>
+</aside>
+<div class="viewbar"><button class="vb-mode" onclick="toggleSheet()">📄 Как на печати</button><button class="vb-z" onclick="zoomView(-1)">−</button><button class="vb-z" onclick="zoomView(0)">По ширине</button><button class="vb-z" onclick="zoomView(1)">+</button></div>
+<main class="preview" id="previewArea">
+<div class="stale" id="stale" hidden>Есть несохранённые изменения. Нажмите «Обновить техкарту».</div>
+<div class="page-indicator" id="pageIndicator"></div>
+<div id="cardsView"></div>
+<div class="preview-wrap"><div class="paperScaler" id="paperScaler"><div id="pagesContainer"></div></div></div>
+</main></div><nav class="mtabs"><button class="t-edit" onclick="setTab('edit')">✏️ Данные</button><button class="t-view" onclick="setTab('view')">📄 Результат</button></nav>
+<script>
+const $=id=>document.getElementById(id), roman=["I","II","III","IV","V","VI","VII","VIII","IX","X"];
+const MM=96/25.4;
+const PAGE={a3:{w:420,h:297},a4:{w:297,h:210}};
+const MARGINS={a3:{left:20,right:5,top:5,bottom:5},a4:{left:5,right:5,top:20,bottom:5}};
+const SCH={W:380,HS:220,CY:110,PER:3,SC:1.12};
+
+/* ===== Единые стили листа: используются и в просмотре, и в окне печати ===== */
+const SHEET_CSS=`
+.sc,.sc *{font-family:Arial,"Liberation Sans",Helvetica,sans-serif;font-style:normal;font-weight:400}
+.pg{position:relative;overflow:hidden;background:#fff;color:#111;box-sizing:border-box}
+.pg.fmt-a3{width:420mm;height:297mm}
+.pg.fmt-a4{width:297mm;height:210mm}
+.pg .clip{position:absolute;overflow:hidden}
+.pg.fmt-a3 .clip{top:5mm;right:5mm;bottom:5mm;left:20mm}
+.pg.fmt-a4 .clip{top:20mm;right:5mm;bottom:5mm;left:5mm}
+.sc{transform-origin:0 0;font-size:11pt;line-height:1.3;color:#111}
+.sc h1,.sc h2,.sc h4{margin:0;font-size:inherit}
+.doc-title{text-align:center;font-size:15pt;margin:0 0 2pt}
+.doc-subtitle{text-align:center;font-size:11pt;margin:0 0 8pt}
+.p2-title{text-align:center;font-size:13pt;margin:0 0 5pt}
+.head-grid{display:grid;grid-template-columns:1fr 1fr;gap:2pt 24pt;margin-bottom:6pt}
+.head-col{display:flex;flex-direction:column;gap:2pt}
+.meta{margin-bottom:6pt}
+.tech{border-collapse:collapse;table-layout:fixed;width:100%}
+.tech th,.tech td{border:1px solid #111;padding:4pt 5pt;vertical-align:top;overflow-wrap:anywhere}
+.tech th{background:#f1f5f9;text-align:center}
+.tech .stub{width:16%;text-align:left;background:#f1f5f9}
+.workers-row td,.workers-by-shift{vertical-align:middle}
+.oplist{margin:0;padding-left:16pt}.oplist>li{margin-bottom:3pt}
+.machlist{margin:0;padding:0;list-style:none}.machlist li{margin-bottom:4pt}
+.machlist .mname{display:block}.machlist .mload{display:block;padding-left:14pt}
+.cell-scheme{padding:3pt 2pt;text-align:center;vertical-align:middle}
+.cell-scheme svg{display:block;margin:0 auto}
+.cell-scheme svg.scheme-svg{width:100%;height:220px}.flow-plan td,.flow-plan th{vertical-align:middle;padding-top:4pt;padding-bottom:4pt}.flow-plan .stub{width:auto}
+.flow-plan .cell-scheme{vertical-align:top;padding-top:calc(1.3em + 4pt)}
+.flow-title{height:1.3em;text-align:center;white-space:nowrap}
+.flow-plan .stub{padding-top:4pt}
+.rotation-control{cursor:pointer}
+@media print{.rotation-control{display:none!important}}
+.cell-scheme svg.hourgraph{max-width:100%;height:auto}
+.hour-stub{text-align:left;vertical-align:middle}
+.break-cell{width:10mm;min-width:10mm;max-width:10mm;text-align:center;vertical-align:middle!important;padding:4pt!important;font-size:11pt;background:#fffdf5}
+.break-cell span{display:block;writing-mode:vertical-rl;transform:rotate(180deg);margin:auto}
+.direction-line{border:1px solid #111;border-top:0;background:#fff;padding:4pt;text-align:center}
+.direction-arrow{display:block;width:100%;height:22px}
+.direction-label{display:block;margin-bottom:2pt}
+.note{margin-top:8pt;padding:8pt;border:1px solid #111}.note h4{margin:0 0 4pt}.note p{margin:3pt 0}
+.hourgraph{display:block;touch-action:none;overflow:visible}
+.hour-tick,.machine-label,.time-label-line,.sch-t,.hour-axis{font-family:Arial,"Liberation Sans",Helvetica,sans-serif;font-style:normal;font-weight:400}
+.hour-tick{font-size:11px;fill:#475467;text-anchor:start;dominant-baseline:middle;pointer-events:none}
+.hour-axis{font-size:11px;fill:#475467;text-anchor:end}
+.hour-minor{stroke:#e7eaf0;stroke-width:.6}.hour-major{stroke:#cbd5e1;stroke-width:1}
+.hour-line{stroke-width:3;cursor:grab}
+.hour-endpoint{cursor:ns-resize;stroke:#202939;stroke-width:1.5;fill:#fff}
+.machine-label,.time-label-line{font-size:11px;text-anchor:middle;pointer-events:none;paint-order:stroke;stroke:#fff;stroke-width:2.5px;stroke-linejoin:round}
+.label-group{cursor:grab;pointer-events:all}
+.sch-t{font-size:12px;text-anchor:middle;fill:#111;pointer-events:none}
+.sch-m{cursor:grab;touch-action:none}
+.sch-l{cursor:move}
+.scheme-crop{position:relative;width:100%;overflow:hidden;background:#fff}
+.scheme-crop img{position:absolute;display:block;max-width:none;max-height:none;user-select:none;-webkit-user-drag:none}
+@media print{
+ .pg{margin:0!important;box-shadow:none!important;page-break-after:always;break-after:page}
+ .pg:last-child{page-break-after:auto;break-after:auto}
+ .pg.fmt-a3{height:296.6mm}
+ .pg.fmt-a4{height:209.6mm}
+ .crop-ui{display:none!important}
+ .scheme-crop.active{outline:0}
+}
+`;
+(function(){const st=document.createElement("style");st.id="sheetCss";st.textContent=SHEET_CSS;document.head.appendChild(st)})();
+
+const MACHINE_DB=["Бульдозер ДЗ-171","Бульдозер ДЗ-109","Бульдозер CAT D6R","Бульдозер Т-170","Автогрейдер ДЗ-122","Автогрейдер ДЗ-98","Автогрейдер CAT 140K","Экскаватор ЭО-4121","Экскаватор Hitachi ZX200","Экскаватор CAT 320D","Экскаватор-драглайн Э-652Б","Скрепер МоАЗ-6014-1","Скрепер ДЗ-13","Скрепер CAT 621G","Каток ДУ-96","Каток ДУ-98","Каток ДУ-101","Каток Bomag BW 213","Асфальтоукладчик ДС-195","Асфальтоукладчик Vögele Super 1600","Самосвал КАМАЗ-6520","Самосвал Volvo FMX","Самосвал МАЗ-5516","Погрузчик фронтальный L-34","Автобетоносмеситель АБС-6"];
+const WORK_DB=["Снятие растительного слоя грунта бульдозером","Разработка грунта экскаватором","Разработка грунта скрепером","Транспортировка грунта самосвалами","Планировка верха земляного полотна автогрейдером","Зачистка откосов автогрейдером","Нарезка кюветов","Уплотнение земляного полотна катком","Устройство щебёночного основания","Распределение щебня автогрейдером","Увлажнение слоя воды","Укладка асфальтобетонной смеси укладчиком","Подвоз асфальтобетонной смеси самосвалами","Уплотнение асфальтобетонного покрытия катком","Устройство обочин","Устройство водоотвода","Геодезическая разбивка","Уборка рабочей зоны"];
+
+let data={
+    obj:"Строительство автомобильной дороги",kind:"Устройство щебёночного основания",org:"Строительная организация",subtitle:"на производство работ на линейном объекте",
+    developer:"Инженер-технолог",receiver:"Начальник участка",
+    hours:8,shiftStart:8,format:"a3",direction:"left",fitOne:false,fitScale:100,
+    organizationalBreak:{enabled:false,after:1,text:"Организационный перерыв 2 смены"},
+    note:"Пример по предоставленной технологической карте. Интервалы оценены по рисунку, численность рабочих не указана и требует ввода.",
+    userSchemes:{},userSchemeCfg:{},
+    shifts:[{"name": "I", "length": 200, "workersDrivers": 0, "workersLaborers": 0, "operations": [{"name": "Транспортировка щебня фракции 40–70 автосамосвалами", "machines": [{"name": "КАМАЗ-55118 №1–9", "load": 0.79, "start": 3, "duration": 5, "labelPos": 0.5}]}, {"name": "Разравнивание щебня автогрейдером", "machines": [{"name": "Автогрейдер ДЗ-122 №1", "load": 0.43, "start": 5, "duration": 3, "labelPos": 0.5}]}, {"name": "Профилирование щебня автогрейдером", "machines": []}]}, {"name": "II", "length": 200, "workersDrivers": 0, "workersLaborers": 0, "operations": [{"name": "Увлажнение щебёночного основания", "machines": [{"name": "Поливомоечная машина МД-433-03 №1", "load": 0.28, "start": 0, "duration": 2, "labelPos": 0.5}]}, {"name": "Подкатка щебёночного основания лёгким катком", "machines": [{"name": "Каток ДУ-96 №1", "load": 0.45, "start": 0, "duration": 3.5, "labelPos": 0.5}]}]}, {"name": "III", "length": 200, "workersDrivers": 0, "workersLaborers": 0, "operations": [{"name": "Транспортировка пескоцементной смеси", "machines": [{"name": "КАМАЗ-55118 №1–8", "load": 0.16, "start": 0, "duration": 1.5, "labelPos": 0.5}]}, {"name": "Распределение смеси автогрейдером", "machines": [{"name": "Автогрейдер ДЗ-122 №1", "load": 0.54, "start": 0, "duration": 4.5, "labelPos": 0.5}]}, {"name": "Профилирование смеси автогрейдером", "machines": []}, {"name": "Вдавливание смеси в щебёночное основание пневмокатком", "machines": [{"name": "Каток ДУ-100 №1", "load": 0.65, "start": 0, "duration": 6, "labelPos": 0.5}]}, {"name": "Уплотнение основания пневмокатком", "machines": []}, {"name": "Окончательное уплотнение гладковальцовым катком", "machines": [{"name": "Каток ДУ-96 №1", "load": 0.54, "start": 3, "duration": 5, "labelPos": 0.5}]}, {"name": "Распределение плёнкообразующего материала", "machines": [{"name": "Автогудронатор ДС-39Б №1", "load": 0.02, "start": 7.75, "duration": 0.25, "labelPos": 0.5}]}]}]
+};
+
+const MACHINE_PALETTE=["#dc2626","#2563eb","#059669","#d97706","#7c3aed","#db2777","#0891b2","#65a30d","#ea580c","#4f46e5"];
+function machineColor(name){
+    if(!window.__machColors)window.__machColors={};
+    const key=(name||"").trim();
+    if(!window.__machColors[key]){
+        const idx=Object.keys(window.__machColors).length%MACHINE_PALETTE.length;
+        window.__machColors[key]=MACHINE_PALETTE[idx];
+    }
+    return window.__machColors[key];
+}
+function esc(s){return String(s??"").replaceAll("&","&amp;").replaceAll("<","&lt;").replaceAll(">","&gt;").replaceAll('"',"&quot;").replaceAll("'","&#39;")}
+function markStale(){const el=$("stale");if(el)el.hidden=false}
+function clearStale(){const el=$("stale");if(el)el.hidden=true}
+
+/* Парсинг числа: поддержка запятой, пустой строки, NaN */
+function num(v,def){
+    if(v==null)return def;
+    if(typeof v==="number")return isFinite(v)?v:def;
+    const s=String(v).replace(",",".").trim();
+    if(s==="")return def;
+    const n=parseFloat(s);
+    return isFinite(n)?n:def;
+}
+/* load 0..1, duration/start/end числа, end = start + duration */
+function normMachine(m){
+    if(!m)return m;
+    m.load=Math.max(0,Math.min(1,num(m.load,0)));
+    let dur=Math.max(0,Math.min(data.hours,num(m.duration,data.hours)));
+    let st=Math.max(0,Math.min(data.hours,num(m.start,0)));
+    m.start=st;
+    m.end=Math.max(0,Math.min(data.hours,st+dur));m.duration=m.end-st;
+    m.labelPos=Math.max(0,Math.min(1,num(m.labelPos,0.5)));
+    return m;
+}
+function normAll(){data.shifts.forEach(s=>s.operations.forEach(op=>op.machines.forEach(normMachine)))}
+
+/* Время: «ЧЧ:ММ» <-> часы (дробные) */
+function parseTime(v,def){const m=/^(\d{1,2}):(\d{2})/.exec(String(v||""));return m?Math.min(23,+m[1])+Math.min(59,+m[2])/60:def}
+function fmtTime(h){const t=((Math.round(h*60)%1440)+1440)%1440;return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0")}
+function hoursToTime(v){return fmtTime(data.shiftStart+(+v||0))}
+function buildTimeOptions(selected){
+    const out=[];const steps=Math.round(data.hours*4);
+    for(let i=0;i<=steps;i++){const t=i*0.25;const label=hoursToTime(t);const sel=(Math.abs(t-selected)<0.01)?"selected":"";out.push(`<option value="${t}" ${sel}>${label}</option>`)}
+    return out.join("");
+}
+function general(){
+    data.obj=$("obj").value;data.kind=$("kind").value;data.org=$("org").value;data.subtitle=$("subtitle").value;
+    data.developer=$("developer").value;data.receiver=$("receiver").value;
+    data.hours=Math.max(1,Math.min(24,+$("hours").value||8));
+    data.shiftStart=parseTime($("shiftStart").value,data.shiftStart??8);
+    data.format=$("format").value;data.direction=$("direction").value;data.note=$("note").value;
+    data.fitOne=$("fitOne").checked;data.fitScale=+$("fitScale").value||100;
+    normAll();
+}
+
+/* ===== показатели захватки, проверка загрузки, JSON ===== */
+function shiftWorkers(s){
+    const nd=+(s.workersDrivers??s.operations.reduce((n,op)=>n+op.machines.length,0));
+    const nw=+(s.workersLaborers??s.operations.filter(op=>op.name).length);
+    return {nd,nw};
+}
+/* MH = сумма (t_e - t_s), EMH = сумма k*(t_e - t_s), U = EMH / MH */
+function shiftStats(s){
+    let mh=0,emh=0;
+    s.operations.forEach(op=>op.machines.forEach(m=>{normMachine(m);const d=Math.max(0,(m.end||0)-(m.start||0));mh+=d;emh+=(m.load||0)*d}));
+    return {mh,emh,u:mh>0?emh/mh:0};
+}
+/* Для машины (по наименованию) в пределах захватки сумма k пересекающихся интервалов не больше 1.
+   Сумма кусочно-постоянна, максимум достигается в момент начала одного из интервалов. */
+function findConflicts(){
+    const res=[];
+    data.shifts.forEach(s=>{
+        const by={};
+        s.operations.forEach(op=>op.machines.forEach(m=>{normMachine(m);(by[m.name]=by[m.name]||[]).push(m)}));
+        Object.keys(by).forEach(name=>{
+            const arr=by[name];
+            if(arr.length<2)return;
+            let worst=0,at=0;
+            arr.forEach(a=>{
+                const sum=arr.filter(m=>m.start<=a.start+1e-9&&a.start<m.end-1e-9).reduce((x,m)=>x+m.load,0);
+                if(sum>worst){worst=sum;at=a.start}
+            });
+            if(worst>1+1e-9)res.push({shift:s.name,name,t:at,sum:worst});
+        });
+    });
+    return res;
+}
+function renderCheck(){
+    const el=$("checkInfo");if(!el)return;
+    const c=findConflicts();let mh=0,emh=0;
+    let html=data.shifts.map(s=>{const st=shiftStats(s);mh+=st.mh;emh+=st.emh;return "Захватка "+esc(s.name)+": MH = "+st.mh.toFixed(2)+" ч, EMH = "+st.emh.toFixed(2)+" ч, U = "+st.u.toFixed(2)}).join("<br>");
+    html+="<br><b>Итого: MH = "+mh.toFixed(2)+" ч, EMH = "+emh.toFixed(2)+" ч, U = "+(mh?emh/mh:0).toFixed(2)+"</b><br>";
+    html+=c.length?c.map(x=>`<span class="bad">Конфликт: захватка ${esc(x.shift)}, «${esc(x.name)}», с ${hoursToTime(x.t)} суммарная загрузка ${x.sum.toFixed(2)} превышает 1</span>`).join("<br>"):`<span class="ok">Конфликтов загрузки не найдено.</span>`;
+    el.innerHTML=html;
+}
+function saveJSON(){
+    general();
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
+    a.download="tehkarta.json";a.click();URL.revokeObjectURL(a.href);
+}
+function loadJSON(ev){
+    const f=ev.target.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{
+        try{
+            const d=JSON.parse(r.result);
+            if(!d||!Array.isArray(d.shifts)||!d.shifts.length)throw new Error("format");
+            if(!d.userSchemes)d.userSchemes={};
+            if(!d.userSchemeCfg)d.userSchemeCfg={};
+            data=d;activeCrop=-1;
+            ["obj","kind","org","subtitle","developer","receiver","hours","format","direction","note"].forEach(id=>{if(data[id]!==undefined&&$(id))$(id).value=data[id]});
+            $("shiftStart").value=fmtTime(+data.shiftStart||0);
+            $("fitOne").checked=!!data.fitOne;$("fitScale").value=data.fitScale||100;
+            syncExtra();editor(); updateDoc();
+        }catch(e){alert("Не удалось прочитать JSON-файл проекта.")}
+    };
+    r.readAsText(f);ev.target.value="";
+}
+
+function autoWorkers(si){
+    const sh=data.shifts[si]; let drivers=0,laborers=0;
+    sh.operations.forEach(op=>{drivers+=op.machines.length;if(op.name)laborers+=1;});
+    sh.workersDrivers=drivers; sh.workersLaborers=laborers;
+    editor(); markStale();
+}
+function setShiftWorkers(si,key,value){data.shifts[si][key]=Math.max(0,parseInt(value,10)||0);markStale();}
+function machineOptions(sel){let k=MACHINE_DB.includes(sel);return MACHINE_DB.map(m=>`<option value="${esc(m)}" ${m===sel?"selected":""}>${esc(m)}</option>`).join("")+(k?"":`<option value="${esc(sel)}" selected>${esc(sel)}</option>`)+`<option value="__custom__">— вписать своё —</option>`}
+function workOptions(sel){let k=WORK_DB.includes(sel);return WORK_DB.map(w=>`<option value="${esc(w)}" ${w===sel?"selected":""}>${esc(w)}</option>`).join("")+(k?"":`<option value="${esc(sel)}" selected>${esc(sel)}</option>`)+`<option value="__custom__">— вписать своё —</option>`}
+
+function editor(){
+    let root=$("editor");root.innerHTML="";
+    data.shifts.forEach((s,si)=>{
+        let d=document.createElement("div");d.className="shift";
+        let opsHTML=s.operations.map((op,oi)=>`
+            <div class="opblock">
+              <div class="ophead"><span class="num">${oi+1}.</span>
+                <select onchange="setOp(${si},${oi},this)">${workOptions(op.name)}</select>
+                <button onclick="delOp(${si},${oi})">×</button></div>
+              ${op.machines.map((m,mi)=>`
+                <div class="mach-block">
+                  <div class="mach-row1"><span class="num">${mi+1}</span>
+                    <select onchange="setMach(${si},${oi},${mi},'name',this)">${machineOptions(m.name)}</select>
+                    <input type="number" step="0.01" min="0" max="1" value="${(+(m.load||0)).toString()}" onchange="setMach(${si},${oi},${mi},'load',this)" placeholder="0.00" title="Загрузка 0…1">
+                    <button onclick="delMach(${si},${oi},${mi})">×</button></div>
+                  <div class="mach-row2"><span></span>
+                    <span class="lbl">начало / окончание</span>
+                    <input type="time" value="${hoursToTime(m.start||0)}" onchange="editExactTime(${si},${oi},${mi},'start',this.value)">
+                    <input type="time" value="${hoursToTime(Math.min(data.hours,(m.start||0)+(m.duration??data.hours)))}" onchange="editExactTime(${si},${oi},${mi},'end',this.value)"></div>
+                </div>`).join("")}
+              <div class="addrow"><button class="btn mini" onclick="addMach(${si},${oi})">+ машина</button></div>
+            </div>`).join("");
+        const hasImg=!!(data.userSchemes&&data.userSchemes[si]);
+        d.innerHTML=`
+          <div class="shifthead"><b>Захватка ${esc(s.name)}</b><div style="display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end"><button class="btn mini" title="Переместить раньше" ${si===0?"disabled":""} onclick="moveShift(${si},-1)">↑</button><button class="btn mini" title="Переместить позже" ${si===data.shifts.length-1?"disabled":""} onclick="moveShift(${si},1)">↓</button><button class="btn mini" onclick="copyShift(${si})">Копировать</button><button class="btn mini danger" onclick="delShift(${si})">Удалить</button></div></div>
+          <div class="shiftbody">
+            <div class="two">
+              <div class="field"><label>Обозначение</label><input value="${esc(s.name)}" onchange="setShift(${si},'name',this.value)"></div>
+              <div class="field"><label>Длина, м</label><input type="number" min="1" value="${s.length??''}" onchange="setShift(${si},'length',this.value)"></div>
+            </div>
+            <div class="field"><label>Своя схема трассировки (PNG/JPG)</label>
+              <input type="file" accept="image/*" onchange="uploadShiftImage(event,${si})">
+              ${hasImg?`<div style="display:flex;gap:8px;align-items:center;margin-top:6px"><img src="${data.userSchemes[si]}" style="max-height:60px;border:1px solid #cbd5e1"><button class="btn mini" onclick="rotateImage(${si})">90°</button><button class="btn mini danger" onclick="clearShiftImage(${si})">Удалить</button></div>`:""}
+            </div>
+            <div class="subpanel"><div class="subpanel-title">Трудовые ресурсы</div>
+              <div class="two"><div class="field"><label>Машинисты, чел.</label><input type="number" min="0" value="${+(s.workersDrivers??s.operations.reduce((n,op)=>n+op.machines.length,0))}" onchange="setShiftWorkers(${si},'workersDrivers',this.value)"></div>
+              <div class="field"><label>Рабочие, чел.</label><input type="number" min="0" value="${+(s.workersLaborers??s.operations.filter(op=>op.name).length)}" onchange="setShiftWorkers(${si},'workersLaborers',this.value)"></div></div>
+              <div class="field"><label>Коэффициент загрузки рабочих (0–1)</label><input type="number" min="0" max="1" step="0.01" value="${s.workerLoad??''}" onchange="data.shifts[${si}].workerLoad=Math.max(0,Math.min(1,num(this.value,0)));markStale()"></div><button class="btn mini" onclick="autoWorkers(${si})">↺ Подсчитать для захватки</button></div>
+            <div class="field"><label>Операции и машины</label>${opsHTML}<button class="btn" onclick="addOp(${si})">+ Добавить операцию</button></div>
+          </div>`;
+        root.appendChild(d);
+    });
+    renderBreakControls();
+}
+function setShift(i,k,v){data.shifts[i][k]=k==="length"?(Math.max(1,+v||100)):(v||roman[i]||String(i+1));editor();markStale()}
+function setOp(si,oi,el){let v=el.value;if(v==="__custom__"){let c=prompt("Введите наименование работы:","");if(!c){editor();return}v=c}data.shifts[si].operations[oi].name=v;editor();markStale()}
+/* load/duration/start: пустое значение не зануляет; end = start + duration */
+function setMach(si,oi,mi,key,el){
+    const m=data.shifts[si].operations[oi].machines[mi];
+    if(!m)return;
+    const raw=(el&&el.value!==undefined)?el.value:null;
+    if(key==="load"){
+        if(raw!=null && String(raw).replace(",",".").trim()!==""){
+            m.load=Math.max(0,Math.min(1,num(raw,m.load||0)));
+        }
+    }
+    else if(key==="duration"){
+        if(raw!=null && String(raw).replace(",",".").trim()!==""){
+            m.duration=Math.max(0,Math.min(data.hours,num(raw,m.duration??data.hours)));
+        }
+        m.end=Math.max(0,Math.min(data.hours,(+m.start||0)+(+m.duration||0)));
+    }
+    else if(key==="start"){
+        m.start=Math.max(0,Math.min(data.hours,num(raw,0)));
+        m.end=Math.max(0,Math.min(data.hours,m.start+(+(m.duration??data.hours))));
+    }
+    else if(key==="name"){
+        if(raw==="__custom__"){let c=prompt("Введите марку/название машины:","");if(!c){editor();return}m.name=c;editor()}
+        else m.name=raw;
+    }
+    normMachine(m);
+    markStale();
+    renderPages();
+}
+function addOp(si){data.shifts[si].operations.push({name:WORK_DB[0],machines:[{name:MACHINE_DB[0],load:0,start:0,duration:data.hours,labelPos:0.5}]});editor();markStale()}
+function delOp(si,oi){data.shifts[si].operations.splice(oi,1);editor();markStale()}
+function addMach(si,oi){data.shifts[si].operations[oi].machines.push({name:MACHINE_DB[0],load:0,start:0,duration:data.hours,labelPos:0.5});editor();markStale()}
+function delMach(si,oi,mi){data.shifts[si].operations[oi].machines.splice(mi,1);editor();markStale()}
+function addShift(){let i=data.shifts.length;data.shifts.push({name:roman[i]||String(i+1),length:100,operations:[{name:WORK_DB[0],machines:[{name:MACHINE_DB[0],load:0,start:0,duration:data.hours,labelPos:0.5}]}]});editor();markStale()}
+function delShift(i){
+    if(data.shifts.length<2)return alert("Оставьте хотя бы одну захватку.");
+    data.breaks=breaks().filter(b=>+b.after!==i+1).map(b=>({...b,after:+b.after>i+1?+b.after-1:+b.after}));
+    data.shifts.splice(i,1);
+    /* переиндексация схем: изображения привязаны к номеру захватки */
+    ["userSchemes","userSchemeCfg"].forEach(k=>{
+        const o=data[k]||{},n={};
+        Object.keys(o).forEach(key=>{const j=+key;if(j<i)n[j]=o[key];else if(j>i)n[j-1]=o[key]});
+        data[k]=n;
+    });
+    activeCrop=-1;
+    editor();markStale();
+}
+
+function uploadShiftImage(ev,si){
+    const f=ev.target.files[0];if(!f)return;
+    const r=new FileReader();
+    r.onload=()=>{
+        const im=new Image();
+        im.onload=()=>{
+            if(!data.userSchemes)data.userSchemes={};
+            if(!data.userSchemeCfg)data.userSchemeCfg={};
+            data.userSchemes[si]=r.result;
+            const ar=im.naturalHeight/im.naturalWidth;
+            data.userSchemeCfg[si]={z:1,x:0,y:0,r:Math.max(.2,Math.min(.6,ar||.5))};
+            editor();markStale();
+        };
+        im.src=r.result;
+    };
+    r.readAsDataURL(f);ev.target.value="";
+}
+function clearShiftImage(si){delete data.userSchemes[si];if(data.userSchemeCfg)delete data.userSchemeCfg[si];if(activeCrop===si)activeCrop=-1;editor();markStale()}
+
+/* ===== Масштаб и обрезка загруженной схемы прямо в просмотре =====
+   cfg: z — масштаб (1 = по ширине ячейки), x,y — смещение в долях ширины, r — высота окна = r * ширина */
+let activeCrop=-1;
+const cropPtr=new Map();
+let cropBox=null,cropSi=-1,cropTimer=null;
+function cropCfg(si){
+    if(!data.userSchemeCfg)data.userSchemeCfg={};
+    return data.userSchemeCfg[si]||(data.userSchemeCfg[si]={z:1,x:0,y:0,r:.5});
+}
+function cropApply(box,c){
+    const im=box.querySelector("img");if(!im)return;
+    im.style.width=(c.z*100)+"%";im.style.left=(c.x*100)+"%";im.style.top=(c.y/c.r*100)+"%";
+}
+function cropBoxHTML(si){
+    const c=cropCfg(si),act=activeCrop===si;
+    return `<div class="scheme-crop${act?" active":""}" data-si="${si}" style="aspect-ratio:1 / ${c.r}" onpointerdown="cropDown(event,${si})" onwheel="cropWheel(event,${si})">
+      <img src="${data.userSchemes[si]}" draggable="false" alt="" style="width:${c.z*100}%;left:${c.x*100}%;top:${c.y/c.r*100}%">
+      <div class="crop-ui" onpointerdown="event.stopPropagation()">
+        <button class="cb-edit" onclick="toggleCrop(${si})">${act?"✔ Готово":"✥ Править"}</button>
+        ${act?`<span class="cb-tools"><button onclick="cropZoom(${si},0.8)">−</button><button onclick="cropZoom(${si},1.25)">+</button><button onclick="cropReset(${si})">⟲</button></span><div class="cb-h" onpointerdown="cropHeight(event,${si})">⇕ высота окна</div>`:""}
+      </div></div>`;
+}
+function toggleCrop(si){activeCrop=activeCrop===si?-1:si;renderPages()}
+function cropReset(si){const c=cropCfg(si);c.z=1;c.x=0;c.y=0;renderPages()}
+function cropZoomAt(c,f,px,py,rc){
+    const z2=Math.max(.2,Math.min(8,c.z*f)),k=z2/c.z;
+    const fx=(px-rc.left)/rc.width,fy=(py-rc.top)/rc.width;
+    c.x=fx-(fx-c.x)*k;c.y=fy-(fy-c.y)*k;c.z=z2;
+}
+function cropZoom(si,f){const c=cropCfg(si);cropZoomAt(c,f,.5,c.r/2,{left:0,top:0,width:1});renderPages()}
+function cropDown(ev,si){
+    if(activeCrop!==si)return;
+    ev.preventDefault();
+    cropBox=ev.currentTarget;cropSi=si;
+    cropPtr.set(ev.pointerId,{x:ev.clientX,y:ev.clientY});
+}
+window.addEventListener("pointermove",e=>{
+    if(!cropBox||!cropPtr.has(e.pointerId))return;
+    const p=cropPtr.get(e.pointerId),c=cropCfg(cropSi),rc=cropBox.getBoundingClientRect();
+    if(!rc.width)return;
+    if(cropPtr.size>=2){
+        const other=[...cropPtr.entries()].find(([id])=>id!==e.pointerId)[1];
+        const d0=Math.hypot(p.x-other.x,p.y-other.y),d1=Math.hypot(e.clientX-other.x,e.clientY-other.y);
+        if(d0>0)cropZoomAt(c,d1/d0,(e.clientX+other.x)/2,(e.clientY+other.y)/2,rc);
+    }else{
+        c.x+=(e.clientX-p.x)/rc.width;c.y+=(e.clientY-p.y)/rc.width;
+    }
+    p.x=e.clientX;p.y=e.clientY;
+    cropApply(cropBox,c);markStale();
+});
+function cropEnd(e){
+    if(!cropPtr.delete(e.pointerId))return;
+    if(!cropPtr.size&&cropBox){cropBox=null;renderPages()}
+}
+window.addEventListener("pointerup",cropEnd);
+window.addEventListener("pointercancel",cropEnd);
+function cropWheel(ev,si){
+    if(activeCrop!==si)return;
+    ev.preventDefault();
+    const box=ev.currentTarget,c=cropCfg(si);
+    cropZoomAt(c,ev.deltaY<0?1.1:1/1.1,ev.clientX,ev.clientY,box.getBoundingClientRect());
+    cropApply(box,c);markStale();
+    clearTimeout(cropTimer);cropTimer=setTimeout(renderPages,250);
+}
+function cropHeight(ev,si){
+    ev.preventDefault();ev.stopPropagation();
+    const box=ev.currentTarget.closest(".scheme-crop"),c=cropCfg(si),w=box.getBoundingClientRect().width,y0=ev.clientY,r0=c.r;
+    if(!w)return;
+    const mv=e=>{c.r=Math.max(.15,Math.min(1.6,r0+(e.clientY-y0)/w));box.style.aspectRatio="1 / "+c.r;cropApply(box,c)};
+    const up=()=>{window.removeEventListener("pointermove",mv);window.removeEventListener("pointerup",up);markStale();renderPages()};
+    window.addEventListener("pointermove",mv);window.addEventListener("pointerup",up);
+}
+
+function breaks(){if(!Array.isArray(data.breaks)){const b=data.organizationalBreak;data.breaks=b&&b.enabled?[{after:b.after,text:b.text}]:[]}return data.breaks}
+function breaksAfter(i){return breaks().filter(b=>+b.after===i+1)}
+function renderBreakControls(){$("breakList").innerHTML=breaks().map((b,j)=>`<div class="opblock"><div class="field"><label>Описание</label><input value="${esc(b.text)}" onchange="editBreak(${j},'text',this.value)"></div><div class="field"><label>После захватки</label><select onchange="editBreak(${j},'after',this.value)">${data.shifts.map((sh,i)=>`<option value="${i+1}" ${+b.after===i+1?'selected':''}>${esc(sh.name)}</option>`).join('')}</select></div><button class="btn mini danger" onclick="removeBreak(${j})">Удалить</button></div>`).join('')}
+function editBreak(j,k,v){breaks()[j][k]=k==='after'?+v:v;renderPages()}
+function addBreak(){breaks().push({after:1,text:'Технологический перерыв'});renderBreakControls();renderPages()}
+function removeBreak(j){breaks().splice(j,1);renderBreakControls();renderPages()}
+function schemeCount(sh){return new Set(sh.operations.flatMap(op=>op.machines.map(m=>m.name)).filter(Boolean)).size}
+function schemeWidth(sh){return Math.max(150,schemeCount(sh)*125+30)}
+function tableCols(){const weights=data.shifts.map(s=>schemeWidth(s)),total=300+weights.reduce((a,b)=>a+b,0);let cols=`<col style="width:${300/total*100}%">`;data.shifts.forEach((s,i)=>{cols+=`<col style="width:${weights[i]/total*100}%">`;breaksAfter(i).forEach(()=>cols+='<col style="width:10mm">')});return cols}
+/* ===== Упрощённые схемы потока: вид сверху (в плане) =====
+   Все машины нарисованы «носом» вправо; при потоке справа налево рисунок зеркалится. */
+function planIcon(kind){
+    const Y="#f5b800",D="#202939",G="#8b95a5",C="#dbe3ee",B="#3b82f6";
+    const st=` stroke="${D}" stroke-width="1"`;
+    switch(kind){
+        case "bulldozer": return `<g><rect x="-30" y="-21" width="54" height="10" fill="${G}"${st}/><rect x="-30" y="11" width="54" height="10" fill="${G}"${st}/><path d="M-24 -21v10M-17 -21v10M-10 -21v10M-3 -21v10M4 -21v10M11 -21v10M18 -21v10M-24 11v10M-17 11v10M-10 11v10M-3 11v10M4 11v10M11 11v10M18 11v10" stroke="${D}" stroke-width=".6"/><rect x="-26" y="-11" width="46" height="22" rx="2" fill="${Y}"${st}/><rect x="-14" y="-7" width="16" height="14" fill="${C}"${st}/><path d="M20 -13L31 -19M20 13L31 19" stroke="${D}" stroke-width="2"/><rect x="30" y="-24" width="7" height="48" fill="${Y}"${st}/></g>`;
+        case "grader": return `<g><rect x="-34" y="-3" width="66" height="6" fill="${Y}"${st}/><rect x="-32" y="-9" width="26" height="18" rx="2" fill="${Y}"${st}/><rect x="-4" y="-7" width="14" height="14" fill="${C}"${st}/><rect x="-34" y="-21" width="9" height="9" fill="${D}"/><rect x="-34" y="12" width="9" height="9" fill="${D}"/><rect x="-22" y="-21" width="9" height="9" fill="${D}"/><rect x="-22" y="12" width="9" height="9" fill="${D}"/><rect x="22" y="-19" width="9" height="9" fill="${D}"/><rect x="22" y="10" width="9" height="9" fill="${D}"/><path d="M8 -23L18 23" stroke="${D}" stroke-width="4"/></g>`;
+        case "excavator": return `<g><rect x="-26" y="-22" width="46" height="10" fill="${G}"${st}/><rect x="-26" y="12" width="46" height="10" fill="${G}"${st}/><path d="M-20 -22v10M-13 -22v10M-6 -22v10M1 -22v10M8 -22v10M14 -22v10M-20 12v10M-13 12v10M-6 12v10M1 12v10M8 12v10M14 12v10" stroke="${D}" stroke-width=".6"/><rect x="-22" y="-13" width="34" height="26" rx="4" fill="${Y}"${st}/><rect x="-6" y="-12" width="14" height="10" fill="${C}"${st}/><rect x="-27" y="-9" width="6" height="18" fill="${D}"/><path d="M12 0H30" stroke="${D}" stroke-width="5"/><path d="M28 -9L40 -6V6L28 9Z" fill="${Y}"${st}/></g>`;
+        case "roller": return `<g><rect x="14" y="-21" width="16" height="42" rx="2" fill="${C}"${st}/><rect x="-32" y="-21" width="16" height="42" rx="2" fill="${C}"${st}/><path d="M18 -21v42M22 -21v42M26 -21v42M-28 -21v42M-24 -21v42M-20 -21v42" stroke="${D}" stroke-width=".5"/><rect x="-18" y="-11" width="34" height="22" rx="2" fill="${Y}"${st}/><rect x="-10" y="-7" width="14" height="14" fill="${C}"${st}/></g>`;
+        case "paver": return `<g><rect x="-22" y="-22" width="40" height="9" fill="${G}"${st}/><rect x="-22" y="13" width="40" height="9" fill="${G}"${st}/><rect x="-22" y="-13" width="40" height="26" fill="${Y}"${st}/><rect x="-8" y="-6" width="14" height="12" fill="${C}"${st}/><path d="M18 -18L37 -24V24L18 18Z" fill="${Y}"${st}/><rect x="-34" y="-26" width="12" height="52" fill="${C}"${st}/></g>`;
+        case "truck": return `<g><rect x="-36" y="-15" width="42" height="30" fill="${B}"${st}/><path d="M-30 -15v30M-22 -15v30M-14 -15v30M-6 -15v30" stroke="${D}" stroke-width=".5"/><rect x="8" y="-13" width="24" height="26" rx="2" fill="${B}"${st}/><rect x="26" y="-10" width="5" height="20" fill="#dbeafe"${st}/><rect x="-28" y="-20" width="13" height="6" fill="${D}"/><rect x="-28" y="14" width="13" height="6" fill="${D}"/><rect x="-12" y="-20" width="13" height="6" fill="${D}"/><rect x="-12" y="14" width="13" height="6" fill="${D}"/><rect x="14" y="-19" width="11" height="6" fill="${D}"/><rect x="14" y="13" width="11" height="6" fill="${D}"/></g>`;
+        case "scraper": return `<g><rect x="-36" y="-17" width="38" height="34" fill="${Y}"${st}/><rect x="-26" y="-22" width="13" height="6" fill="${D}"/><rect x="-26" y="16" width="13" height="6" fill="${D}"/><path d="M2 0H12" stroke="${D}" stroke-width="3"/><rect x="12" y="-12" width="24" height="24" rx="2" fill="${Y}"${st}/><rect x="20" y="-8" width="11" height="16" fill="${C}"${st}/><rect x="16" y="-18" width="11" height="6" fill="${D}"/><rect x="16" y="12" width="11" height="6" fill="${D}"/></g>`;
+        case "loader": return `<g><rect x="-32" y="-13" width="28" height="26" rx="2" fill="${Y}"${st}/><rect x="-24" y="-7" width="13" height="14" fill="${C}"${st}/><rect x="-4" y="-9" width="26" height="18" rx="2" fill="${Y}"${st}/><rect x="-26" y="-20" width="13" height="7" fill="${D}"/><rect x="-26" y="13" width="13" height="7" fill="${D}"/><rect x="2" y="-18" width="13" height="9" fill="${D}"/><rect x="2" y="9" width="13" height="9" fill="${D}"/><path d="M22 -12H30M22 12H30" stroke="${D}" stroke-width="3"/><path d="M30 -24H40V24H30Z" fill="${Y}"${st}/></g>`;
+        default: return `<g><rect x="-30" y="-14" width="60" height="28" rx="3" fill="${C}"${st}/><rect x="6" y="-8" width="16" height="16" fill="${G}"${st}/></g>`;
+    }
+}
+function detectMachine(name){const s=(name||"").toLowerCase();
+    if(s.includes('бульдозер')) return 'bulldozer';
+    if(s.includes('автогрейдер')) return 'grader';
+    if(s.includes('экскаватор')||s.includes('драглайн')) return 'excavator';
+    if(s.includes('каток')) return 'roller';
+    if(s.includes('асфальтоукладчик')||s.includes('укладчик')||s.includes('vögele')) return 'paver';
+    if(s.includes('самосвал')||s.includes('volvo')||s.includes('камаз')||s.includes('маз')) return 'truck';
+    if(s.includes('скрепер')) return 'scraper';
+    if(s.includes('погрузчик')) return 'loader';
+    return 'default';
+}
+function wrapLabel(name,max){
+    const words=String(name||"").split(/\s+/),lines=[];let cur="";
+    words.forEach(w=>{if(!cur)cur=w;else if((cur+" "+w).length<=max)cur+=" "+w;else{lines.push(cur);cur=w}});
+    if(cur)lines.push(cur);
+    if(lines.length>2){lines.length=2;lines[1]=lines[1].slice(0,max-1)+"…"}
+    return lines;
+}
+/* Полоса проезжей части: кромки с делениями, ось (штрих), машины в плане, стрелки движения, подписи.
+   Машины и подписи можно перетаскивать; смещения хранятся в захватке (schemePos). */
+function planSchemeSVG(sh){
+    const si=data.shifts.indexOf(sh),pos=sh.schemePos||{};
+    const seen=new Set(),list=[];
+    sh.operations.forEach(op=>op.machines.forEach(m=>{const k=(m.name||"").trim();if(!k||seen.has(k))return;seen.add(k);list.push({name:k,kind:detectMachine(k)})}));
+    if(!list.length)return "";
+    const toRight=data.direction!=="left";
+    const {HS,SC}=SCH,W=schemeWidth(sh),CY=HS/2,PER=list.length,nStrips=1;
+    const f=toRight?1:-1,lo=toRight?60:72,hi=toRight?W-72:W-60;
+    let svg=`<svg class="scheme-svg" style="width:100%;height:220px" viewBox="0 0 ${W} ${HS*nStrips}" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg">`;
+    for(let s=0;s<nStrips;s++){
+        const chunk=list.slice(s*PER,s*PER+PER);
+        if(toRight)chunk.reverse(); /* первый процесс — у фронта потока */
+        const yo=s*HS;
+        let ticks="";
+        for(let x=6,i=0;x<=W-6;x+=8,i++){const L=i%5===0?9:5;ticks+=`M${x} ${yo+6}v${L}M${x} ${yo+HS-6}v${-L}`}
+        svg+=`<path d="${ticks}" stroke="#202939" stroke-width=".8" fill="none"/>`;
+        svg+=`<line x1="6" y1="${yo+6}" x2="${W-6}" y2="${yo+6}" stroke="#202939" stroke-width="1.2"/><line x1="6" y1="${yo+HS-6}" x2="${W-6}" y2="${yo+HS-6}" stroke="#202939" stroke-width="1.2"/>`;
+        svg+=`<line x1="6" y1="${yo+CY}" x2="${W-6}" y2="${yo+CY}" stroke="#64748b" stroke-width="1" stroke-dasharray="10 6"/>`;
+        chunk.forEach((m,i)=>{
+            const n=chunk.length,bx=n===1?(lo+hi)/2:lo+(hi-lo)*i/(n-1),by=yo+CY;
+            const p=pos[m.name]||{},mx=p.mx||0,my=p.my||0;
+            const lines=wrapLabel(m.name,16),hw=Math.max(...lines.map(t=>t.length))*3.4;
+            let lx=p.lx,ly=p.ly||0;
+            if(lx==null){lx=0;const cx=bx+mx;if(cx-hw<4)lx=4+hw-cx;else if(cx+hw>W-4)lx=W-4-hw-cx}
+            const ax=f*46;
+            svg+=`<g class="sch-m" data-si="${si}" data-k="${esc(m.name)}" data-bx="${bx}" data-by="${by}" data-yo="${yo}" data-n="${lines.length}" data-hw="${hw}" transform="translate(${bx+mx} ${by+my})" oncontextmenu="rotateMachine(event)" onpointerdown="schemeDrag(event,'m')" ondblclick="schemeReset(event,'m')">`;
+            svg+=`<rect x="-44" y="-28" width="88" height="56" fill="transparent"/>`;
+            svg+=`<g transform="rotate(${+p.angle||0})"><g transform="scale(${f*SC} ${SC})">${planIcon(m.kind)}</g>`;
+            svg+=`<line x1="${ax}" y1="0" x2="${ax+f*16}" y2="0" stroke="#202939" stroke-width="1.6"/><polygon points="${ax+f*22},0 ${ax+f*14},-4 ${ax+f*14},4" fill="#202939"/></g>`;
+            svg+=`<g class="sch-l" transform="translate(${lx} ${ly})" onpointerdown="schemeDrag(event,'l')" ondblclick="schemeReset(event,'l')"><rect x="${-hw}" y="29" width="${2*hw}" height="${lines.length*14+4}" fill="transparent"/>`;
+            lines.forEach((t,k)=>{svg+=`<text class="sch-t" x="0" y="${40+k*14}">${esc(t)}</text>`});
+            svg+=`</g><g class="rotation-control" transform="translate(0 -32)" onpointerdown="event.stopPropagation()" onclick="rotateMachine(event)" role="button"><title>Повернуть машину</title><circle r="10" fill="white" stroke="#2457c5"/><text text-anchor="middle" y="4" font-size="14" fill="#2457c5">↻</text></g></g>`;
+        });
+    }
+    return svg+"</svg>";
+}
+/* Перетаскивание машины (part = 'm') или её подписи (part = 'l') по схеме */
+function schemeDrag(ev,part){
+    const g=ev.currentTarget,root=g.closest(".sch-m");
+    if(!root||ev.button!==0)return;
+    ev.preventDefault();ev.stopPropagation();
+    const svg=root.ownerSVGElement,si=+root.dataset.si,key=root.dataset.k,sh=data.shifts[si];
+    if(!sh||!svg)return;
+    if(!sh.schemePos)sh.schemePos={};
+    const p=sh.schemePos[key]||(sh.schemePos[key]={});
+    p.mx=p.mx||0;p.my=p.my||0;
+    const vb=svg.viewBox.baseVal,rc=svg.getBoundingClientRect(),k=rc.width?vb.width/rc.width:1;
+    const bx=+root.dataset.bx,by=+root.dataset.by,yo=+root.dataset.yo,n=+root.dataset.n,hw=+root.dataset.hw;
+    const lab=root.querySelector(".sch-l");
+    const tr=el=>{const m=/translate\(\s*(-?[\d.eE+-]+)[ ,]+(-?[\d.eE+-]+)\s*\)/.exec(el.getAttribute("transform")||"");return m?[+m[1],+m[2]]:[0,0]};
+    const s0=part==="m"?[p.mx,p.my]:tr(lab);
+    const x0=ev.clientX,y0=ev.clientY,id=ev.pointerId,W=vb.width,HS=SCH.HS;
+    const lim=(v,a,b)=>Math.max(a,Math.min(b,v));
+    let moved=false;
+    const move=e=>{
+        if(e.pointerId!==id)return;
+        if(Math.abs(e.clientX-x0)+Math.abs(e.clientY-y0)>2)moved=true;
+        if(!moved)return;
+        const dx=(e.clientX-x0)*k,dy=(e.clientY-y0)*k;
+        if(part==="m"){
+            p.mx=lim(s0[0]+dx,30-bx,W-30-bx);
+            p.my=lim(s0[1]+dy,yo+26-by,yo+HS-26-by);
+            root.setAttribute("transform",`translate(${bx+p.mx} ${by+p.my})`);
+        }else{
+            const cx=bx+p.mx,cy=by+p.my;
+            p.lx=lim(s0[0]+dx,hw+4-cx,W-hw-4-cx);
+            p.ly=lim(s0[1]+dy,yo+14-cy-40,yo+HS-8-cy-40-(n-1)*14);
+            lab.setAttribute("transform",`translate(${p.lx} ${p.ly})`);
+        }
+        markStale();
+    };
+    const up=e=>{
+        if(e.pointerId!==id)return;
+        window.removeEventListener("pointermove",move);window.removeEventListener("pointerup",up);window.removeEventListener("pointercancel",up);
+        if(moved)renderPages();
+    };
+    window.addEventListener("pointermove",move);window.addEventListener("pointerup",up);window.addEventListener("pointercancel",up);
+}
+function schemeReset(ev,part){
+    ev.preventDefault();ev.stopPropagation();
+    const root=ev.currentTarget.closest(".sch-m"),sh=root&&data.shifts[+root.dataset.si];
+    if(!sh||!sh.schemePos||!sh.schemePos[root.dataset.k])return;
+    if(part==="l"){delete sh.schemePos[root.dataset.k].lx;delete sh.schemePos[root.dataset.k].ly}
+    else delete sh.schemePos[root.dataset.k];
+    markStale();renderPages();
+}
+function cellSchemeHTML(sh){
+    const si=data.shifts.indexOf(sh);
+    if(data.userSchemes&&data.userSchemes[si]) return `<td class="cell-scheme">${cropBoxHTML(si)}</td>`;
+    const svg=planSchemeSVG(sh);
+    if(!svg) return `<td class="cell-scheme"></td>`;
+    return `<td class="cell-scheme">${svg}</td>`;
+}
+
+function hourGraphSVG(sh){
+    const ms=[];sh.operations.forEach(op=>op.machines.forEach(m=>{normMachine(m);ms.push(m)}));
+    const hrs=data.hours;
+    const H=Math.max(hrs*26+40, 240), W=320, top=12, bottom=H-12, plotH=bottom-top;
+    const left=16, right=W-70;
+    let out=`<svg class="hourgraph" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="xMinYMin meet" xmlns="http://www.w3.org/2000/svg" style="width:${W}px;max-width:100%;height:auto">`;
+    for(let q=0;q<=hrs*2;q++){
+        const t=q/2, y=bottom-plotH*t/hrs, major=q%2===0;
+        out+=`<line class="${major?'hour-major':'hour-minor'}" x1="2" y1="${y}" x2="${right+2}" y2="${y}"/>`;
+        if(major)out+=`<text class="hour-tick" x="${right+4}" y="${y}">${hoursToTime(t)}</text>`;
+    }
+    out+=`<text class="hour-axis" x="${W-6}" y="${H/2}" transform="rotate(-90 ${W-6} ${H/2})">Время, ч</text>`;
+    const si=data.shifts.indexOf(sh),handles=[];
+    ms.forEach((m,mi)=>{
+        const st=Math.max(0,Math.min(hrs,+m.start||0));
+        const en=Math.max(0,Math.min(hrs,+(m.end??(st+(+m.duration||hrs)))));
+        const yStart=bottom-plotH*st/hrs, yEnd=bottom-plotH*en/hrs;
+        const xStart=data.direction==='left'?right:left, xEnd=data.direction==='left'?left:right;
+        const color=machineColor(m.name);
+        const angle=Math.atan2(yEnd-yStart,xEnd-xStart)*180/Math.PI+(data.direction==='left'?180:0);
+        out+=`<line class="hour-line" x1="${xStart}" y1="${yStart}" x2="${xEnd}" y2="${yEnd}" stroke="${color}" onpointerdown="beginGraphDrag(event,${si},${mi},'move')"/>`;
+        out+=`<circle class="hour-endpoint" data-edge="start" cx="${xStart}" cy="${yStart}" r="7" stroke="${color}" ondblclick="exactGraphTime(event,${si},${mi},this.dataset.edge)" onpointerdown="beginGraphDrag(event,${si},${mi},'start')"/>`;
+        out+=`<circle class="hour-endpoint" data-edge="end" cx="${xEnd}" cy="${yEnd}" r="7" stroke="${color}" ondblclick="exactGraphTime(event,${si},${mi},this.dataset.edge)" onpointerdown="beginGraphDrag(event,${si},${mi},'end')"/>`;
+        const lp=Math.max(0, Math.min(1, (m.labelPos ?? 0.5)));
+        const cx=xStart+lp*(xEnd-xStart), cy=yStart+lp*(yEnd-yStart);
+        out+=`<g class="label-group" transform="translate(${cx},${cy}) rotate(${angle})" onpointerdown="beginLabelDrag(event,${si},${mi})">`;
+        out+=`<rect x="-40" y="-19" width="80" height="38" fill="transparent"/>`;
+        out+=`<text x="0" y="-6" class="machine-label" style="fill:${color}">${esc(m.name)}</text>`;
+        if(data.showTimes!==false)out+=`<text x="0" y="14" class="time-label-line" style="fill:${color}">${hoursToTime(st)}–${hoursToTime(en)}</text>`;
+        out+=`</g>`;
+    });
+    out=out.replace(/<circle class="hour-endpoint"[^>]*\/>/g, tag=>{handles.push(tag);return ""});
+    out+=handles.join("");
+    out+='</svg>';
+    return `<td class="cell-scheme">${out}</td>`;
+}
+function exactGraphTime(e,si,mi,edge){e.preventDefault();e.stopPropagation();const m=data.shifts[si].operations.flatMap(op=>op.machines)[mi];normMachine(m);const v=prompt('Время '+(edge==='start'?'начала':'окончания')+' (ЧЧ:ММ)',hoursToTime(m[edge]));if(v===null)return;setExactTime(m,edge,v);editor();renderPages()}
+function setExactTime(m,edge,v){if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(v))return;normMachine(m);let t=(parseTime(v,0)-data.shiftStart+24)%24;if(edge==='end'&&t===0&&data.hours===24)t=24;if(t>data.hours+1e-8||(edge==='start'&&t>m.end)||(edge==='end'&&t<m.start)){alert('Время должно быть в пределах смены; начало не позже окончания.');return}if(edge==='start')m.start=t;else m.end=t;m.duration=m.end-m.start;markStale()}
+function editExactTime(si,oi,mi,edge,v){setExactTime(data.shifts[si].operations[oi].machines[mi],edge,v);editor();renderPages()}
+function beginGraphDrag(ev,si,mi,mode){
+    ev.preventDefault();ev.stopPropagation();
+    const svg=ev.currentTarget.ownerSVGElement,rect=svg.getBoundingClientRect();
+    const H=+svg.viewBox.baseVal.height,hrs=data.hours,top=12,bottom=H-12,plotH=bottom-top;
+    const ms=[];data.shifts[si].operations.forEach(op=>op.machines.forEach(m=>{normMachine(m);ms.push(m)}));
+    const m=ms[mi];if(!m)return;
+    if(m.end==null)m.end=(m.start||0)+(m.duration??hrs);
+    const lastY=ev.clientY,initialStart=m.start,initialEnd=m.end,scaleY=1/Math.abs(svg.getScreenCTM().d);
+    const move=e=>{
+        const dy=(e.clientY-lastY)*scaleY, delta=-dy*hrs/plotH;
+        const snap=v=>Math.max(0,Math.min(hrs,Math.round(v*60)/60));
+        if(mode==='start'){
+            const newStart=Math.min(initialEnd,snap(initialStart+delta));
+            m.start=newStart;m.end=initialEnd;m.duration=initialEnd-newStart;
+        } else if(mode==='end'){
+            const newEnd=Math.max(initialStart,snap(initialEnd+delta));
+            m.end=newEnd;
+            m.duration=Math.max(0,Math.min(hrs,newEnd-(m.start??0)));
+        } else {
+            const st=initialStart, en=initialEnd;
+            const dur=en-st;
+            m.start=Math.min(hrs-dur,snap(st+delta));
+            m.end=Math.max(0,Math.min(hrs,m.start+dur));
+            m.duration=dur;
+        }
+        normMachine(m);
+        renderPages();markStale();
+    };
+    const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);window.removeEventListener('pointercancel',up);editor();renderPages()};
+    window.addEventListener('pointermove',move);window.addEventListener('pointerup',up,{once:true});window.addEventListener('pointercancel',up,{once:true});
+}
+function beginLabelDrag(ev,si,mi){
+    ev.preventDefault();ev.stopPropagation();
+    const group=ev.currentTarget;
+    const svg=group.ownerSVGElement; if(!svg)return;
+    const rect=svg.getBoundingClientRect(), vb=svg.viewBox.baseVal;
+    const hrs=data.hours, top=12, bottom=vb.height-12, plotH=bottom-top;
+    const left=16, right=vb.width-70;
+    const ms=[];data.shifts[si].operations.forEach(op=>op.machines.forEach(m=>{normMachine(m);ms.push(m)}));
+    const m=ms[mi];if(!m)return;
+    const st=Math.max(0,Math.min(hrs,+m.start||0));
+    const en=Math.max(0,Math.min(hrs,+(m.end??(st+(+m.duration||hrs)))));
+    const y1=bottom-plotH*st/hrs, y2=bottom-plotH*en/hrs;
+    const x1=data.direction==='left'?right:left, x2=data.direction==='left'?left:right;
+    const dx=x2-x1, dy=y2-y1;
+    const angle=Math.atan2(dy,dx)*180/Math.PI+(data.direction==='left'?180:0);
+    const move=e=>{
+        const sx=(e.clientX-rect.left)*(vb.width/rect.width);
+        const sy=(e.clientY-rect.top)*(vb.height/rect.height);
+        let t=((sx-x1)*dx+(sy-y1)*dy)/(dx*dx+dy*dy);
+        t=Math.max(0.08, Math.min(0.92, t));
+        m.labelPos=t;
+        const cx=x1+t*dx, cy=y1+t*dy;
+        group.setAttribute('transform', `translate(${cx},${cy}) rotate(${angle})`);
+    };
+    const up=()=>{window.removeEventListener('pointermove',move);window.removeEventListener('pointerup',up);markStale()};
+    window.addEventListener('pointermove',move);window.addEventListener('pointerup',up,{once:true});
+}
+
+function buildTableHTML(){
+    const cols=tableCols();
+    let html=`<table class="tech"><colgroup>${cols}</colgroup><tbody>`;
+    html+=`<tr><th class="stub">№ сменной захватки</th>`;
+    data.shifts.forEach((s,i)=>{
+        html+=`<th>Захватка ${esc(s.name)}<div style="margin-top:3pt">Длина: ${s.length||''} ${s.length?'м':''}</div></th>`;
+        breaksAfter(i).forEach(b=>html+=`<td class="break-cell" rowspan="5"><span>${esc(b.text)}</span></td>`);
+    });
+    html+='</tr>';
+    html+=`<tr><th class="stub">Наименование процессов</th>`;
+    data.shifts.forEach(s=>{html+=`<td><ol class="oplist">${s.operations.length?s.operations.map(op=>`<li>${esc(op.name)}</li>`).join(""):''}</ol></td>`});
+    html+='</tr>';
+    html+=`<tr><th class="stub">Машины, потребные на каждую схему, и их загрузка на захватках</th>`;
+    data.shifts.forEach(s=>{
+        let all=[];s.operations.forEach(op=>op.machines.forEach(m=>{normMachine(m);all.push(m)}));
+        if(!all.length){html+='<td></td>';return}
+        const st=shiftStats(s);
+        html+=`<td><ul class="machlist">${all.map((m,j)=>`<li><span class="mname">${j+1}. ${esc(m.name)}</span><span class="mload">загрузка: ${(+m.load||0).toFixed(2)} · ${hoursToTime(m.start||0)}–${hoursToTime(m.end??((m.start||0)+(m.duration||0)))}</span></li>`).join('')}</ul><div style="margin-top:4pt">MH: ${st.mh.toFixed(2)} ч · EMH: ${st.emh.toFixed(2)} ч · U: ${st.u.toFixed(2)}</div></td>`;
+    });
+    html+='</tr>';
+    html+=`<tr class="workers-row"><th class="stub">Трудовые ресурсы</th>`;
+    data.shifts.forEach(s=>{
+        const w=shiftWorkers(s),drivers=w.nd,laborers=w.nw;
+        html+=`<td class="workers-by-shift">Машинисты, чел.: ${drivers}<br>Рабочие, чел.: ${laborers}<br>Итого: ${drivers+laborers} чел.${s.workerLoad==null?'':`<br>Загрузка рабочих: ${s.workerLoad}`}</td>`;
+    });
+    html+='</tr>';
+    html+=`<tr class="flow-plan"><th class="stub" style="background:white;vertical-align:middle;position:relative"><div class="flow-title" style="position:absolute;top:4px;left:5px">План потока</div>${profileSVG()}</th>`;
+    data.shifts.forEach(s=>{html+=cellSchemeHTML(s)});
+    html+='</tr>';
+    html+='</tbody></table>';
+    return html;
+}
+function buildDirectionHTML(){
+    return `<div class="direction-line">
+      <span class="direction-label">Направление потока</span>
+      <svg class="direction-arrow" viewBox="0 0 1000 22" preserveAspectRatio="none"><line x1="12" y1="11" x2="988" y2="11" stroke="#dc2626" stroke-width="2.5"/><polygon points="${data.direction==='left'?'12,11 24,4 24,18':'988,11 976,4 976,18'}" fill="#dc2626"/></svg>
+    </div>`;
+}
+function buildHourTableHTML(){
+    const cols=tableCols();
+    let html=`<table class="tech"><colgroup>${cols}</colgroup><tbody>`;
+    html+=`<tr><th class="stub hour-stub">Почасовой график работ</th>`;
+    data.shifts.forEach((s,i)=>{html+=hourGraphSVG(s);breaksAfter(i).forEach(b=>html+=`<td class="break-cell"><span>${esc(b.text)}</span></td>`)});
+    html+='</tr></tbody></table>';
+    return html;
+}
+
+/* Карточки для телефона: тот же состав данных крупным шрифтом */
+function tdInner(td){return td.replace(/^<td[^>]*>/,"").replace(/<\/td>$/,"")}
+function renderCards(){
+    const el=$("cardsView");if(!el)return;
+    const noteTxt=(data.note||"").trim();
+    let h=`<section class="card"><h3>ТЕХНОЛОГИЧЕСКАЯ КАРТА</h3><p class="muted">${esc(data.subtitle||"")}</p>
+      <p><b>Объект:</b> ${esc(data.obj)}<br><b>Вид работ:</b> ${esc(data.kind)}<br><b>Организация:</b> ${esc(data.org)}<br><b>Разработчик:</b> ${esc(data.developer||"—")}<br><b>Принимающий:</b> ${esc(data.receiver||"—")}</p>
+      <p><b>Направление потока:</b> ${data.direction==="left"?"справа налево ←":"слева направо →"}</p></section>`;
+    data.shifts.forEach((s,i)=>{
+        const w=shiftWorkers(s),st=shiftStats(s);
+        const machines=[];s.operations.forEach(op=>op.machines.forEach(m=>machines.push(m)));
+        h+=`<section class="card"><h3>Захватка ${esc(s.name)} <small>· ${s.length||''} ${s.length?'м':''}</small></h3>
+          <div class="ck">Процессы</div><ol>${s.operations.length?s.operations.map(op=>`<li>${esc(op.name)}</li>`).join(""):"<li>Работы не добавлены</li>"}</ol>
+          <div class="ck">Машины и загрузка</div>
+          ${machines.length?`<ul class="ml">${machines.map(m=>`<li><b>${esc(m.name)}</b><br>загрузка ${(+m.load||0).toFixed(2)} · ${hoursToTime(m.start||0)}–${hoursToTime(m.end??0)}</li>`).join("")}</ul>`:"<p>Не указаны</p>"}
+          <p class="muted">MH ${st.mh.toFixed(2)} ч · EMH ${st.emh.toFixed(2)} ч · U ${st.u.toFixed(2)}</p>
+          <div class="ck">Трудовые ресурсы</div><p>Машинисты: ${w.nd} · Рабочие: ${w.nw} · <b>Итого: ${w.nd+w.nw} чел.</b></p>
+          <div class="ck">Схема организации потока</div><div class="sc">${tdInner(cellSchemeHTML(s))}</div>
+          <div class="ck">Почасовой график работ</div><div class="sc">${tdInner(hourGraphSVG(s))}</div>
+        </section>`;
+        breaksAfter(i).forEach(b=>h+=`<div class="brk">${esc(b.text)}</div>`);
+    });
+    if(noteTxt)h+=`<section class="card"><h3>Примечание</h3><p>${esc(noteTxt)}</p></section>`;
+    el.innerHTML=h;
+}
+
+/* ===== Сборка листов. Одна и та же разметка идёт в просмотр и в окно печати ===== */
+let lastLayout={h1:0,h2:0,availH:0,s:1,pages:1,bad:[]};
+function measureHeights(clipW,a,b){
+    const d=document.createElement("div");
+    d.className="sc";
+    d.style.cssText=`position:absolute;left:-99999px;top:0;visibility:hidden;width:${clipW}mm`;
+    d.innerHTML=`<div>${a}</div><div>${b}</div>`;
+    document.body.appendChild(d);
+    const h1=d.children[0].offsetHeight,h2=d.children[1].offsetHeight;
+    document.body.removeChild(d);
+    return {h1,h2};
+}
+function renderPages(){
+    normAll();
+    const fmt=data.format,size=PAGE[fmt],mg=MARGINS[fmt];
+    const clipW=size.w-mg.left-mg.right,availH=(size.h-mg.top-mg.bottom)*MM;
+    const noteTxt=(data.note||"").trim();
+    const noteHTML=noteTxt?`<div class="note"><h4>Примечание</h4><p>${esc(noteTxt)}</p></div>`:"";
+    const part1=`<h1 class="doc-title">ТЕХНОЛОГИЧЕСКАЯ КАРТА</h1>
+        <div class="doc-subtitle">${esc(data.subtitle||"")}</div>
+        <div class="head-grid">
+          <div class="head-col">
+            <div>Объект: ${esc(data.obj)}</div>
+            <div>Вид работ: ${esc(data.kind)}</div>
+          </div>
+          <div class="head-col">
+            <div>Организация: ${esc(data.org)}</div>
+            <div>Разработчик: ${esc(data.developer||"—")}</div>
+            <div>Принимающий: ${esc(data.receiver||"—")}</div>
+          </div>
+        </div>${buildTableHTML()}${buildDirectionHTML()}`;
+    const part2=buildHourTableHTML()+noteHTML;
+    const m=measureHeights(clipW,part1,part2);
+    let s,pages;
+    if(data.fitOne){
+        s=Math.max(.2,Math.min(1,availH/(m.h1+m.h2+30)));
+        data.fitScale=Math.round(s*100);$("fitScale").value=data.fitScale;pages=1;
+    }else{
+        s=Math.max(.2,Math.min(1,(+data.fitScale||100)/100));
+        pages=(m.h1+m.h2+20)*s>availH?2:1;
+    }
+    const wrap=inner=>`<section class="pg fmt-${fmt}"><div class="clip"><div class="sc" style="width:${(clipW/s).toFixed(3)}mm;transform:scale(${s})">${inner}</div></div></section>`;
+    const page2=`<h2 class="p2-title">Продолжение. Почасовой график работ</h2>
+        <div class="meta"><div>Объект: ${esc(data.obj)}</div><div>Организация: ${esc(data.org)}</div><div>Вид работ: ${esc(data.kind)}</div><div>Лист 2 из 2</div></div>${part2}`;
+    $("pagesContainer").innerHTML=pages===1?wrap(part1+part2):wrap(part1)+wrap(page2);
+    const bad=[];
+    $("pagesContainer").querySelectorAll(".sc").forEach((el,i)=>{if(el.offsetHeight*s>availH+2)bad.push(i+1)});
+    lastLayout={h1:m.h1,h2:m.h2,availH,s,pages,bad};
+    $("pageIndicator").innerHTML=`Всего страниц: <b>${pages}</b>${pages>1?" — карта разбита на два листа":""}`+(bad.length?` <span style="color:#b42318;font-weight:bold">· Лист ${bad.join(", ")} не помещается и при печати будет обрезан: уменьшите масштаб или включите автоподбор</span>`:"");
+    requestAnimationFrame(fitPaperToPanel);
+    renderCheck();
+    renderCards();
+}
+
+/* ===== Печать: отдельное чистое окно с теми же листами ===== */
+function printDocHTML(){
+    const fmt=data.format,size=PAGE[fmt];
+    const pages=$("pagesContainer").innerHTML;
+    return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Технологическая карта</title>
+<style>${SHEET_CSS}
+@page{size:${fmt==="a4"?"A4":"A3"} landscape;margin:0}
+html,body{margin:0;padding:0}
+body{background:#cbd5e1;font-family:Arial,"Liberation Sans",Helvetica,sans-serif}
+.crop-ui{display:none!important}
+.tip{background:#172033;color:#fff;padding:12px 14px;font-size:15px;line-height:1.4}
+.tip button{margin-top:8px;padding:12px 16px;font-size:16px;border:0;border-radius:8px;background:#2457c5;color:#fff}
+#wrap{padding:10px 0 0 0}
+.pg{margin:0 0 10px 0;box-shadow:0 2px 10px rgba(0,0,0,.3)}
+@media print{body{background:#fff}.tip{display:none}#wrap{padding:0;transform:none!important;width:auto!important}}
+</style></head><body>
+<div class="tip">Лист показан в масштабе экрана, при печати размер точный: ${size.w}×${size.h} мм, альбомная ориентация. На телефоне: «Поделиться» → «Печать», ориентация «Альбомная».<br><button onclick="window.print()">🖨 Печать / сохранить в PDF</button></div>
+<div id="wrap">${pages}</div>
+<script>
+(function(){var w=document.getElementById("wrap"),p=document.querySelector(".pg");
+function fit(){var pw=p.offsetWidth,k=Math.max(.1,Math.min(1,(window.innerWidth-12)/pw));w.style.transformOrigin="0 0";w.style.transform=k<1?"scale("+k+")":"none";w.style.width=pw+"px";document.body.style.height=k<1?(w.scrollHeight*k+120)+"px":"auto"}
+window.addEventListener("resize",fit);
+window.addEventListener("beforeprint",function(){w.style.transform="none";w.style.width="auto";document.body.style.height="auto"});
+window.addEventListener("afterprint",fit);
+fit();
+if(window.opener&&!/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)){setTimeout(function(){window.print()},500)}
+})();
+<\/script></body></html>`;
+}
+function printDocument(){
+    try{
+        general();activeCrop=-1;updateDoc();
+        const html=printDocHTML();
+        let w=null;
+        try{w=window.open("","_blank")}catch(e){}
+        if(w&&w.document){w.document.open();w.document.write(html);w.document.close();return}
+        const fr=document.createElement("iframe");
+        fr.style.cssText="position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+        document.body.appendChild(fr);
+        fr.contentDocument.open();fr.contentDocument.write(html);fr.contentDocument.close();
+        setTimeout(()=>{try{fr.contentWindow.focus();fr.contentWindow.print()}catch(e){}setTimeout(()=>fr.remove(),3000)},600);
+    }catch(err){console.error(err);alert('Не удалось подготовить документ к печати.')}
+}
+
+let viewZoom=1;
+function zoomView(d){viewZoom=d===0?1:Math.max(.5,Math.min(8,viewZoom*(d>0?1.4:0.7)));fitPaperToPanel()}
+function setTab(t){document.body.classList.toggle("show-view",t==="view");if(t==="view"){updateDoc();requestAnimationFrame(fitPaperToPanel)}window.scrollTo(0,0)}
+function toggleSheet(){
+    const on=document.body.classList.toggle("sheet-mode");
+    const b=document.querySelector(".vb-mode");if(b)b.textContent=on?"📱 Карточки":"📄 Как на печати";
+    viewZoom=1;requestAnimationFrame(fitPaperToPanel);window.scrollTo(0,0);
+}
+function fitPaperToPanel(){
+    const area=$("previewArea"), scaler=$("paperScaler");
+    if(!area||!scaler||area.offsetParent===null)return;
+    scaler.style.transform="";scaler.style.width="";scaler.style.height="";
+    const paperW=scaler.offsetWidth;
+    if(!paperW)return;
+    const available=area.clientWidth-(innerWidth<=900?24:28);
+    if(available<=0)return;
+    const scale=Math.min(1,available/paperW)*viewZoom;
+    scaler.style.transformOrigin="top left";
+    scaler.style.transform=`scale(${scale})`;
+    scaler.style.width=(paperW*scale)+"px";
+    scaler.style.height=(scaler.scrollHeight*scale)+"px";
+}
+
+function checkFit(){
+    general();updateDoc();
+    const sv=$("sheetView");sv.style.display="flex";
+    const inner=$("sheetInner");inner.innerHTML="";
+    const clone=$("pagesContainer").cloneNode(true);
+    clone.id="previewPagesClone";
+    inner.appendChild(clone);
+    const size=PAGE[data.format],mg=MARGINS[data.format],L=lastLayout;
+    const paperW=size.w*MM, paperH=size.h*MM;
+    const pageCount=clone.children.length;
+    const totalH=pageCount*paperH+(pageCount-1)*10;
+    const panelW=Math.min(sv.clientWidth-20,460), panelH=560;
+    const previewScale=Math.min(panelW/paperW, panelH/Math.max(paperH,totalH));
+    const frame=$("sheetFrame");
+    frame.style.width=(paperW*previewScale)+"px";
+    frame.style.height=(totalH*previewScale)+"px";
+    inner.style.transform=`scale(${previewScale})`;
+    inner.style.transformOrigin="top left";
+    let msg=`Формат: <b>${data.format.toUpperCase()}</b> (${size.w}×${size.h} мм). Поля: ${mg.left}/${mg.top}/${mg.right}/${mg.bottom} мм. Доступно: <b>${(L.availH/MM).toFixed(0)} мм</b> по высоте. `;
+    msg+=`Содержимое при 100%: <b>${((L.h1+L.h2)/MM).toFixed(0)} мм</b>. Масштаб: <b>${Math.round(L.s*100)}%</b>. Страниц: <b>${L.pages}</b>. `;
+    if(L.bad.length)msg+=`<span class="bad">Лист ${L.bad.join(", ")} не помещается и при печати будет обрезан.</span>`;
+    else if(L.pages>1)msg+=`<span class="bad">Разбито на ${L.pages} листа.</span>`;
+    else msg+=`<span class="ok">Помещается.</span>`;
+    $("fitInfo").innerHTML=msg;
+}
+function updateDoc(){
+    general();
+    $("fitOne").checked=!!data.fitOne;$("fitScale").value=data.fitScale||100;
+    let pageStyle=document.getElementById("pageStyle");if(!pageStyle){pageStyle=document.createElement("style");pageStyle.id="pageStyle";document.head.appendChild(pageStyle)}
+    pageStyle.textContent=data.format==="a4"
+        ?`@page{size:A4 landscape;margin:0}`
+        :`@page{size:A3 landscape;margin:0}`;
+    renderPages();
+    clearStale();
+}
+
+/* ============ ПЗ (Word) ============ */
+function downloadPZ(){
+    general();
+    const now = new Date();
+    const year = now.getFullYear();
+    const drivers = data.shifts.reduce((a,s)=>a+shiftWorkers(s).nd,0);
+    const laborers = data.shifts.reduce((a,s)=>a+shiftWorkers(s).nw,0);
+    const totalWorkers = drivers + laborers;
+    const machinesMap = new Map();
+    data.shifts.forEach(s => {
+        s.operations.forEach(op => {
+            op.machines.forEach(m => {
+                const key = (m.name||'').trim();
+                if (!machinesMap.has(key)) machinesMap.set(key, {name:key, count:0, totalLoad:0});
+                const e = machinesMap.get(key);
+                e.count++;
+                e.totalLoad += (+m.load||0);
+            });
+        });
+    });
+    let machinesRows = '', mIdx = 0;
+    machinesMap.forEach(v => {
+        mIdx++;
+        machinesRows += `<tr><td style="text-align:center">${mIdx}</td><td>${esc(v.name)}</td><td style="text-align:center">${v.count}</td><td style="text-align:center">${v.totalLoad.toFixed(2)}</td></tr>`;
+    });
+    let worksHTML = '';
+    data.shifts.forEach(s => {
+        worksHTML += `<p><b>Захватка ${esc(s.name)}</b> (длина ${s.length} м):</p>`;
+        if (s.operations.length) {
+            worksHTML += '<ol style="margin:4pt 0 8pt 0">';
+            s.operations.forEach(op => {
+                const mach = op.machines.length ? ` — ${op.machines.map(m=>esc(m.name)).join('; ')}` : '';
+                worksHTML += `<li style="margin-bottom:3pt">${esc(op.name)}${mach}</li>`;
+            });
+            worksHTML += '</ol>';
+        } else {
+            worksHTML += '<p><i>Работы не назначены</i></p>';
+        }
+    });
+    let workersByShift = '';
+    data.shifts.forEach(s => {
+        const _w=shiftWorkers(s); const shDrivers=_w.nd, shLaborers=_w.nw;
+        workersByShift += `<tr>
+            <td>${esc(s.name)}</td>
+            <td style="text-align:center">${shDrivers}</td>
+            <td style="text-align:center">${shLaborers}</td>
+            <td style="text-align:center">${shDrivers + shLaborers}</td>
+        </tr>`;
+    });
+    const noteTxt = (data.note||'').trim();
+    const noteHTML = noteTxt ? `<h2>10. Примечание</h2><p>${esc(noteTxt)}</p>` : '';
+    const breakHTML=breaks().map(b=>`<p>Технологический перерыв: ${esc(b.text)}, после захватки ${esc(data.shifts[b.after-1]?.name||b.after)}.</p>`).join('');
+    const html = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">
+<head><meta charset="utf-8">
+<title>Пояснительная записка</title>
+<style>
+@page { size: A4 portrait; margin: 20mm 15mm 20mm 20mm; }
+body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.45; color: #000; }
+h1 { font-size: 16pt; text-align: center; margin: 12pt 0; }
+h2 { font-size: 13pt; margin: 16pt 0 6pt; page-break-after: avoid; }
+p { margin: 4pt 0; text-align: justify; }
+.center { text-align: center; }
+table { border-collapse: collapse; width: 100%; margin: 6pt 0; }
+table td, table th { border: 1px solid #000; padding: 4pt 6pt; font-size: 11pt; vertical-align: top; }
+table th { background: #f0f0f0; }
+ol, ul { margin: 4pt 0 8pt 20pt; }
+li { margin-bottom: 2pt; }
+.sign-table td { border: none; padding: 8pt 0; vertical-align: bottom; }
+.title-block { page-break-after: always; break-after: page; padding-top: 12mm; min-height: 245mm; box-sizing: border-box; position: relative; }
+.highlight-row td { background: #fef9ec; font-weight: bold; }
+</style></head><body>
+<div class="title-block">
+  <p class="center" style="font-size:13pt"><b>${esc(data.org||'')}</b></p>
+  <p class="center" style="margin:12pt 0 6pt">УТВЕРЖДАЮ</p>
+  <p class="center" style="margin:6pt 0">Главный инженер</p>
+  <p class="center" style="margin:10pt 0">_______________________</p>
+  <p class="center" style="margin:6pt 0">«___» ____________ ${year} г.</p>
+  <br>
+  <h1>ПОЯСНИТЕЛЬНАЯ ЗАПИСКА</h1>
+  <p class="center" style="font-size:13pt;margin:6pt 0">к технологической карте</p>
+  <p class="center" style="font-size:13pt;margin:6pt 0">на ${esc((data.kind||'производство работ').toLowerCase())}</p>
+  <br>
+  <table style="width:60%;margin-left:auto;border:none">
+    <tr><td style="border:none;padding:4pt 0"><b>Разработчик:</b></td><td style="border:none;padding:4pt 0">${esc(data.developer||'—')}</td></tr>
+    <tr><td style="border:none;padding:4pt 0"><b>Принимающий:</b></td><td style="border:none;padding:4pt 0">${esc(data.receiver||'—')}</td></tr>
+  </table>
+  <p class="center" style="position:absolute;bottom:0;left:0;right:0;margin:0">${year}</p>
+</div>
+<h2>1. Общие сведения</h2>
+<p><b>Объект:</b> ${esc(data.obj||'—')}</p>
+<p><b>Организация:</b> ${esc(data.org||'—')}</p>
+<p><b>Вид работ:</b> ${esc(data.kind||'—')}</p>
+<p><b>Разработчик:</b> ${esc(data.developer||'—')}</p>
+<p><b>Принимающий:</b> ${esc(data.receiver||'—')}</p>
+<p><b>Продолжительность смены:</b> ${data.hours} ч</p>
+<p><b>Начало смены:</b> ${fmtTime(data.shiftStart)}</p>
+<p><b>Направление потока:</b> ${data.direction === 'left' ? 'справа налево' : 'слева направо'}</p>
+<h2>2. Основание для разработки</h2>
+<p>Пояснительная записка составлена к технологической карте на ${esc((data.kind||'').toLowerCase())} на объекте «${esc(data.obj||'')}».</p>
+<p>Технологическая карта разработана в соответствии с требованиями:</p>
+<ul>
+  <li>СП 78.13330.2012 «Автомобильные дороги»;</li><li>СП 45.13330.2017 «Земляные сооружения, основания и фундаменты»;</li><li>ГОСТ Р 21.101-2020 «Система проектной документации для строительства. Основные требования к проектной и рабочей документации»;</li>
+  <li>СП 48.13330.2019 «Организация строительства»;</li>
+  <li>МДС 12-29.2006 «Методические рекомендации по разработке и оформлению технологической карты»;</li>
+  <li>действующих ГОСТ, ТУ и иных нормативных документов.</li>
+</ul>
+<h2>3. Состав и объём работ</h2>
+<p>Работы выполняются в ${data.shifts.length} сменных захваток.</p>
+${worksHTML}
+<h2>4. Потребность в машинах и механизмах</h2>
+<p>Сводная потребность в машинах и механизмах по всем захваткам:</p>
+<table>
+  <tr><th width="40">№</th><th>Наименование машины / механизма</th><th width="110">Кол-во применений</th><th width="110">Суммарная загрузка</th></tr>
+  ${machinesRows || '<tr><td colspan="4" style="text-align:center"><i>Машины не назначены</i></td></tr>'}
+</table>
+<h2>5. Трудовые ресурсы</h2>
+<p>Для выполнения работ привлекаются следующие категории работников:</p>
+<table>
+  <tr><th width="40">№</th><th>Категория работников</th><th width="140">Количество, чел.</th></tr>
+  <tr><td style="text-align:center">1</td><td>Машинисты (управление строительной техникой)</td><td style="text-align:center">${drivers}</td></tr>
+  <tr><td style="text-align:center">2</td><td>Рабочие ручного труда (выполнение операций вручную, вспомогательные работы)</td><td style="text-align:center">${laborers}</td></tr>
+  <tr class="highlight-row"><td style="text-align:center">—</td><td><b>ИТОГО</b></td><td style="text-align:center"><b>${totalWorkers}</b></td></tr>
+</table>
+<p>Машинисты обеспечивают работу машин и механизмов: управление, контроль технического состояния, выполнение технологических операций. Рабочие ручного труда выполняют операции, требующие ручного вмешательства (геодезическая разбивка, зачистка, подсыпка, уборка и прочее), а также вспомогательные работы.</p>
+<h2>6. Распределение трудовых ресурсов по захваткам</h2>
+<table>
+  <tr>
+    <th>Захватка</th>
+    <th width="140">Машинисты, чел.</th>
+    <th width="140">Рабочие, чел.</th>
+    <th width="140">Итого, чел.</th>
+  </tr>
+  ${workersByShift || '<tr><td colspan="4" style="text-align:center"><i>Данные отсутствуют</i></td></tr>'}
+</table>
+<p>Показатели использования техники: ${data.shifts.map(s=>{const t=shiftStats(s);return "захватка "+esc(s.name)+" — MH = "+t.mh.toFixed(2)+" ч, EMH = "+t.emh.toFixed(2)+" ч, U = "+t.u.toFixed(2)}).join("; ")}.</p>
+<h2>7. Организация производства работ</h2>
+<p>Режим производства работ — ${data.hours}-часовая смена, начало смены в ${fmtTime(data.shiftStart)}.</p>
+<p>Направление развития потока: ${data.direction === 'left' ? 'справа налево' : 'слева направо'}.</p>
+${breakHTML}
+<h2>8. Требования к качеству работ</h2>
+<p>Контроль качества работ включает входной контроль проектной документации и материалов, операционный контроль технологического процесса и приёмочный контроль выполненных работ.</p>
+<p>Контролируемые параметры, допускаемые отклонения и методы контроля принимаются по действующим СП, ГОСТ и рабочей документации.</p>
+<h2>9. Мероприятия по охране труда и технике безопасности</h2>
+<p>При производстве работ должны соблюдаться требования СП 49.13330.2010 «Безопасность труда в строительстве. Часть 1. Общие требования» и приказа Минтруда России от 11.12.2020 № 883н (Правила по охране труда при строительстве, реконструкции и ремонте).</p>
+<ul>
+  <li>Все работы выполняются при наличии наряда-допуска и ППР.</li>
+  <li>Работающие обеспечиваются средствами индивидуальной защиты (каски, сигнальные жилеты, спецобувь).</li>
+  <li>Опасные зоны ограждаются, выставляются предупреждающие знаки.</li>
+  <li>Эксплуатация машин и механизмов — в соответствии с инструкциями заводов-изготовителей.</li>
+  <li>Машинисты проходят обучение и аттестацию по управлению соответствующей техникой.</li>
+</ul>
+<h2>10. Мероприятия по охране окружающей среды</h2>
+<ul>
+  <li>Снятие и сохранение плодородного слоя почвы;</li>
+  <li>Заправка техники на специально оборудованных площадках;</li>
+  <li>Сбор и утилизация строительных отходов;</li>
+  <li>Ограничение уровня шума, пыли и вредных выбросов.</li>
+</ul>
+${noteHTML}
+<div style="margin-top:24pt">
+<table class="sign-table">
+  <tr>
+    <td style="width:20%"><b>Разработал:</b></td>
+    <td style="width:45%">${esc(data.developer||'_______________________')}</td>
+    <td style="width:35%">_______________ / _______________</td>
+  </tr>
+  <tr>
+    <td><b>Принял:</b></td>
+    <td>${esc(data.receiver||'_______________________')}</td>
+    <td>_______________ / _______________</td>
+  </tr>
+</table>
+</div>
+</body></html>`;
+    const blob = new Blob(['\ufeff', html], {type:"application/msword"});
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "poyasnitelnaya-zapiska.doc";
+    a.click();
+    URL.revokeObjectURL(a.href);
+}
+
+function downloadDXF(){
+    general();
+    const size=PAGE[data.format],mg=MARGINS[data.format];
+    const Wmm=size.w, Hmm=size.h;
+    const lines=[]; const push=(...a)=>a.forEach(x=>lines.push(x));
+    push("0","SECTION","2","HEADER","0","ENDSEC");
+    push("0","SECTION","2","ENTITIES");
+    const L=(x1,y1,x2,y2,layer="0")=>push("0","LINE","8",layer,"10",x1,"20",y1,"30",0,"11",x2,"21",y2,"31",0);
+    const T=(x,y,txt,h=3.5,layer="TEXT")=>push("0","TEXT","8",layer,"10",x,"20",y,"30",0,"40",h,"1",String(txt||"").replace(/\n/g," "));
+    L(0,0,Wmm,0,"FRAME");L(Wmm,0,Wmm,Hmm,"FRAME");L(Wmm,Hmm,0,Hmm,"FRAME");L(0,Hmm,0,0,"FRAME");
+    const xL=mg.left, xR=Wmm-mg.right, yT=Hmm-mg.top, yB=mg.bottom;
+    L(xL,yB,xR,yB,"BORDER");L(xR,yB,xR,yT,"BORDER");L(xR,yT,xL,yT,"BORDER");L(xL,yT,xL,yB,"BORDER");
+    T(Wmm/2-40,yT-10,"ТЕХНОЛОГИЧЕСКАЯ КАРТА",7,"TITLE");
+    T(Wmm/2-35,yT-18,data.subtitle||"",4,"TITLE");
+    let y=yT-30;
+    T(xL+3,y,`Объект: ${data.obj}`,3.5); y-=5;
+    T(xL+3,y,`Организация: ${data.org}`,3.5); y-=5;
+    T(xL+3,y,`Вид работ: ${data.kind}`,3.5); y-=5;
+    T(xL+3,y,`Смена: ${data.hours} ч`,3.5); y-=5;
+    T(xL+3,y,`Разработчик: ${data.developer||"—"}`,3.5); y-=5;
+    T(xL+3,y,`Принимающий: ${data.receiver||"—"}`,3.5); y-=5;
+    const n=data.shifts.length, stubW=40, colW=(xR-xL-stubW)/n, rowH=12, tableTop=y;
+    for(let i=0;i<=n;i++)L(xL+stubW+i*colW,tableTop,xL+stubW+i*colW,tableTop-rowH*5,"TABLE");
+    for(let r=0;r<=5;r++)L(xL,tableTop-r*rowH,xR,tableTop-r*rowH,"TABLE");
+    for(let i=0;i<n;i++){
+        T(xL+stubW+i*colW+2,tableTop-4,`Захватка ${data.shifts[i].name}`,3.5);
+        T(xL+stubW+i*colW+2,tableTop-9,`Длина: ${data.shifts[i].length} м`,3);
+    }
+    const rowLabels=["Наименование процессов","Машины и загрузка","Схема организации потока","Почасовой график работ","Направление потока"];
+    for(let r=0;r<rowLabels.length;r++)T(xL+2,tableTop-rowH*(r+1)+4,rowLabels[r],3);
+    const yArr=tableTop-rowH*5-6;
+    L(xL,yArr,xR,yArr,"ARROW");
+    const dir=data.direction==="right"?1:-1;
+    const xEnd=dir>0?xR:xL;
+    L(xEnd,yArr,xEnd-dir*8,yArr+2,"ARROW");
+    L(xEnd,yArr,xEnd-dir*8,yArr-2,"ARROW");
+    T(Wmm/2-15,yArr+3,"Направление потока",3.5,"ARROW");
+    if((data.note||"").trim()){T(xL+2,yArr-8,"Примечание:",3.5);T(xL+2,yArr-13,(data.note||"").slice(0,200),3);}
+    push("0","ENDSEC");push("0","EOF");
+    const dxf=lines.join("\r\n");
+    const blob=new Blob([dxf],{type:"application/dxf"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+    a.download="tehnologicheskaya-karta.dxf";a.click();URL.revokeObjectURL(a.href);
+}
+
+["obj","kind","org","subtitle","developer","receiver","hours","shiftStart","direction","note"].forEach(id=>{const el=$(id);if(el)el.addEventListener("input",()=>{general();markStale()})});
+["format","direction"].forEach(id=>{const el=$(id);if(el)el.addEventListener("change",()=>{general();updateDoc()})});
+$("fitOne").addEventListener("change",()=>{general();updateDoc()});
+$("fitScale").addEventListener("input",()=>{general();renderPages()});
+window.addEventListener("resize",()=>{if($("sheetView")&&$("sheetView").style.display==="flex")checkFit();else requestAnimationFrame(fitPaperToPanel)});
+window.addEventListener("afterprint",()=>{requestAnimationFrame(fitPaperToPanel)});
+
+/* Секции-аккордеоны (работают на телефоне; на компьютере все секции открыты) */
+document.querySelectorAll("aside .panel").forEach((p,i)=>{
+    const h=p.querySelector("h2");
+    if(i===0)p.classList.add("open");
+    if(h)h.addEventListener("click",()=>p.classList.toggle("open"));
+});
+
+function sendFeedback(e){e.preventDefault();location.href="mailto:Olya070303@gmail.com?subject="+encodeURIComponent($("fbType").value)+"&body="+encodeURIComponent($("fbText").value)}
+function rotateMachine(e){e.preventDefault();e.stopPropagation();const g=e.currentTarget.closest(".sch-m"),sh=data.shifts[+g.dataset.si];sh.schemePos??={};const p=sh.schemePos[g.dataset.k]??={};const a=prompt("Угол поворота машины, градусы",p.angle||0);if(a!==null&&Number.isFinite(Number(a))){p.angle=Number(a);renderPages()}}
+function rotateImage(si){const src=si===-2?data.profileImage:data.userSchemes[si];if(!src)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.height;c.height=im.width;const ctx=c.getContext('2d');ctx.translate(c.width,0);ctx.rotate(Math.PI/2);ctx.drawImage(im,0,0);if(si===-2)data.profileImage=c.toDataURL();else{data.userSchemes[si]=c.toDataURL();data.userSchemeCfg[si]={z:1,x:0,y:0,r:Math.max(.15,Math.min(1.6,c.height/c.width))}}editor();renderPages()};im.src=src}
+function profileUpload(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{data.profileImage=r.result;renderPages()};r.readAsDataURL(f)}
+const profileDefs=[['width','Ширина проезжей части, м',9],['shoulder','Ширина обочины, м',3],['height','Высота насыпи / глубина выемки, м',1],['fillSlope','Откос насыпи 1 : m',3],['cutSlope','Откос выемки 1 : m',1.5],['thickness','Толщина слоя, м',0.18]];
+function syncExtra(){const p=data.profile??={type:'fill'};$("profileType").value=p.type;$("showTimes").checked=data.showTimes!==false;$("profileFields").innerHTML=profileDefs.map(([k,l,v])=>`<div class="field"><label>${l}</label><input type="number" min="0" step="0.01" id="pf_${k}" value="${p[k]??v}" onchange="profileChange()"></div>`).join('')}
+function profileChange(){data.profile={type:$("profileType").value};profileDefs.forEach(([k,l,v])=>data.profile[k]=Math.max(0,num($("pf_"+k).value,v)));renderPages()}
+function profileSVG(){
+ if(data.profileImage)return `<img style="width:100%;height:220px;object-fit:contain" src="${data.profileImage}">`;
+ const p=data.profile;if(!p||p.type==='none')return '';
+ const val=k=>p[k]??profileDefs.find(d=>d[0]===k)[2],w=val('width'),b=val('shoulder'),h=val('height'),m=val(p.type==='cut'?'cutSlope':'fillSlope'),t=val('thickness'),a=w/2+b,edge=a+h*m,cut=p.type==='cut',scale=Math.min(80/Math.max(edge,1),85/Math.max(h+t,1)),Y=x=>110+x*scale,top=115,base=top+(cut?-1:1)*h*scale,fmt=v=>String(v).replace('.',',');
+ return `<svg width="100%" height="220" viewBox="0 0 250 220" style="display:block;margin:auto" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="earthProfile" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 5L5 0" stroke="#555" stroke-width=".7"/></pattern></defs><polygon points="${base},${Y(-edge)} ${top},${Y(-a)} ${top},${Y(a)} ${base},${Y(edge)}" fill="url(#earthProfile)" stroke="#111"/><path d="M${base} ${Y(-edge)}V${Y(edge)}" stroke="#111" stroke-dasharray="4 2"/><rect x="${top-t*scale}" y="${Y(-w/2)}" width="${Math.max(.5,t*scale)}" height="${w*scale}" fill="#999" stroke="#111"/><path d="M0 110H250" stroke="#64748b" stroke-dasharray="10 6"/><path d="M55 ${Y(-a)}V${Y(a)} M50 ${Y(-a)}h10 M50 ${Y(a)}h10 M50 ${Y(-w/2)}h10 M50 ${Y(w/2)}h10" fill="none" stroke="#111"/><g font-size="15" fill="#111"><text transform="translate(45 110) rotate(-90)" text-anchor="middle">${fmt(w)} м</text>${b>0?`<text transform="translate(45 ${(Y(-a)+Y(-w/2))/2}) rotate(-90)" text-anchor="middle">${fmt(b)}</text><text transform="translate(45 ${(Y(a)+Y(w/2))/2}) rotate(-90)" text-anchor="middle">${fmt(b)}</text>`:""}<text x="155" y="40">1:${fmt(m)}</text><text x="155" y="188">1:${fmt(m)}</text></g></svg>`;
+}
+function resetProject(){if(!confirm('Очистить все введённые данные?'))return;for(const k of ['obj','kind','org','subtitle','developer','receiver','note'])data[k]=$(k).value='';data.shifts=[{name:'',length:0,workersDrivers:0,workersLaborers:0,operations:[]}];data.userSchemes={};data.userSchemeCfg={};data.profile={type:'none'};delete data.profileImage;data.organizationalBreak={enabled:false,after:1,text:''};data.breaks=[];activeCrop=-1;syncExtra();editor();updateDoc()}
+syncExtra();editor();updateDoc();
+
+/* TK48: local project recovery and action history */
+const AUTO_KEY='tk48.autosave.v1';
+const undoHistory=[]; let lastSnapshot='', historyTimer=0, pointerEditing=false, restoring=false;
+function snapshot(){return JSON.stringify(data)}
+function saveLocal(){const el=$('saveStatus');try{localStorage.setItem(AUTO_KEY,snapshot());el.textContent='Проект автоматически сохранён в этом браузере.'}catch(e){el.textContent='Автосохранение недоступно или хранилище заполнено. Сохраните проект в JSON.'}}
+function commitProject(){if(restoring)return;clearTimeout(historyTimer);const next=snapshot();if(next!==lastSnapshot){if(lastSnapshot){undoHistory.push(lastSnapshot);if(undoHistory.length>20)undoHistory.shift()}lastSnapshot=next;saveLocal()}$('undoProjectBtn').disabled=!undoHistory.length}
+function queueProject(){if(restoring||pointerEditing)return;clearTimeout(historyTimer);historyTimer=setTimeout(commitProject,350)}
+function restoreProject(d){restoring=true;try{data=d;activeCrop=-1;data.userSchemes??={};data.userSchemeCfg??={};for(const k of ['obj','kind','org','subtitle','developer','receiver','hours','format','direction','note'])if(data[k]!==undefined)$(k).value=data[k];$('shiftStart').value=fmtTime(data.shiftStart??8);$('fitOne').checked=!!data.fitOne;$('fitScale').value=data.fitScale||100;syncExtra();editor();updateDoc()}finally{restoring=false}}
+function undoProject(){commitProject();if(!undoHistory.length)return;restoreProject(JSON.parse(undoHistory.pop()));lastSnapshot=snapshot();saveLocal();$('undoProjectBtn').disabled=!undoHistory.length}
+function reorderAssets(order){for(const k of ['userSchemes','userSchemeCfg']){const old=data[k]||{},next={};order.forEach((j,i)=>{if(Object.hasOwn(old,j))next[i]=JSON.parse(JSON.stringify(old[j]))});data[k]=next}}
+function copyShift(i){commitProject();const order=data.shifts.map((_,j)=>j);order.splice(i+1,0,i);const copy=JSON.parse(JSON.stringify(data.shifts[i]));const base=copy.name||'Захватка';let n=1;do{copy.name=base+' (копия'+(n===1?'':' '+n)+')';n++}while(data.shifts.some(s=>s.name===copy.name));data.breaks=breaks().map(b=>({...b,after:+b.after>i+1?+b.after+1:+b.after}));data.shifts.splice(i+1,0,copy);reorderAssets(order);activeCrop=-1;editor();updateDoc();commitProject()}
+function moveShift(i,delta){const j=i+delta;if(j<0||j>=data.shifts.length)return;commitProject();const order=data.shifts.map((_,k)=>k);[order[i],order[j]]=[order[j],order[i]];data.breaks=breaks().map(b=>({...b,after:order.indexOf(+b.after-1)+1}));data.shifts=order.map(k=>data.shifts[k]);reorderAssets(order);activeCrop=-1;editor();updateDoc();commitProject()}
+// All existing mutations converge on these render/dirty functions, including asynchronous image uploads.
+const oldRenderPages=renderPages;renderPages=function(...args){const result=oldRenderPages(...args);queueProject();return result};
+const oldMarkStale=markStale;markStale=function(...args){oldMarkStale(...args);queueProject()};
+document.addEventListener('pointerdown',()=>{commitProject();pointerEditing=true},true);
+for(const type of ['pointerup','pointercancel'])window.addEventListener(type,()=>{pointerEditing=false;queueProject()});
+document.addEventListener('input',queueProject);document.addEventListener('change',queueProject);
+window.addEventListener('pagehide',()=>{commitProject();saveLocal()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){commitProject();saveLocal()}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!e.target.closest('input,textarea,select,[contenteditable]')){e.preventDefault();undoProject()}});
+try{const raw=localStorage.getItem(AUTO_KEY);if(raw){const d=JSON.parse(raw);if(Array.isArray(d.shifts)&&d.shifts.length)restoreProject(d)}}catch(e){console.warn('Автосохранение не восстановлено',e)}
+lastSnapshot=snapshot();saveLocal();
+
+</script></body></html>
